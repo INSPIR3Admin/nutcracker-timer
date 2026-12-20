@@ -75,6 +75,9 @@ main{max-width:900px;margin:0 auto;padding:14px max(14px,env(safe-area-inset-lef
 .row.me{border-left:6px solid var(--ice)}.row.me .nm b::after{content:"  ★ you";color:var(--ice);font-size:13px}
 .row.now.me .nm b::after{color:#fff}
 .row.soon .tm b{color:var(--over)}
+.row.now,.row.hasbar{flex-wrap:wrap;align-items:flex-start}.row.hasbar .tm{align-self:flex-start}.row.hasbar .nums small{display:block;color:var(--mute);font-size:13px;font-weight:600}.row.hasbar .nums b{font-size:24px}
+.lbar .nums{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end}.lbar .nums b{white-space:nowrap}.lbar .nums .r{text-align:right}
+.nums .xbtn{align-self:center;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:52px;min-width:7.5em;padding:6px 14px;border-radius:12px;background:#fff;color:var(--red);font-weight:800;font-size:17px;line-height:1.1;cursor:pointer}.nums .xbtn small{display:block;font-size:11px;font-weight:600;color:inherit!important;opacity:.85!important}.nums .xbtn.on{background:#ffb020;color:#1d1013}.nums .xbtn.go2{background:#e0213f;color:#fff}
 .row.now{flex-wrap:wrap;align-items:flex-start}.row.now .tm{align-self:flex-start;margin-top:1px}.lbar{display:block;flex:1 0 100%;margin-top:4px}.lbar .bar{display:block}.lbar .nums{margin-top:6px}.lbar .nums small{display:block;color:#fff;opacity:.85;font-size:13px;font-weight:600}.lbar .nums b{font-size:24px}
 .status{border:2px solid var(--line);border-radius:24px;padding:12px 12px 10px;margin-bottom:14px;background:light-dark(#fff,#1a0f13)}
 .stt{font:700 17px/1.2 Fraunces,Georgia,serif;color:var(--ink);margin:0 4px 10px}
@@ -307,7 +310,7 @@ function picker(){const ss=orderedShows();if(ss.length<2)return'';const cur=show
   return`<section class="status myp shp${showOpen?' open':''}" aria-label="Select Show"><button class="myhead" data-a="showtoggle" aria-expanded="${showOpen}"><span class="stt">Select Show</span><span class="cursh">${esc(cur?(cur.short||cur.label||ci):'None')}${ci===liveId?' <span class="dot">● live</span>':''}</span><span class="chev" aria-hidden="true">${showOpen?'▲':'▼'}</span></button>${showOpen?`<div class="mybody shlist">${ss.map(s=>{const on=s.id===ci;return`<button class="mysec${on?' on':''}" data-a="pick" data-s="${esc(s.id)}" aria-pressed="${on}"><span class="st">${on?'✓':''}</span><span><b>${esc(s.short||s.label||s.id)}${s.id===liveId?' <span class="dot">● live</span>':''}</b><small>${esc(dateLabel(s))}</small></span></button>`}).join('')}</div>`:''}</section>`}
 function rowHtml(i,c,upNext,main){const s=sections[i],tag=canWrite?'button':'div';
   const bub=c.rows[i].state==='now'?'<span class="bub live">● LIVE</span>':i===upNext?'<span class="bub next">UP NEXT</span>':'';
-  return`<${tag} class="row ${c.rows[i].state}${isMine(s)?' me':''}${i===upNext?' upnext':''}" data-i="${i}"${main?` id="r${i}"`:''}><span class="nm"><b>${esc(s.name)}</b><span class="len">${lenStr(s.secs)} long</span><small>${esc((s.roles||[]).join(', '))}</small></span><span class="tm">${bub}<b data-cd="${i}"></b><small data-at="${i}"></small></span>${c.rows[i].state==='now'?`<span class="lbar"><span class="bar"><i data-bar="${i}"></i></span><span class="nums"><span><small>Elapsed</small><b data-el="${i}"></b></span><span class="r"><small>Remaining</small><b data-rm="${i}"></b></span></span></span>`:''}</${tag}>`}
+  return`<${tag} class="row ${c.rows[i].state}${isMine(s)?' me':''}${i===upNext?' upnext':''}${!main&&i===upNext&&c.rows[i].state!=='now'?' hasbar':''}" data-i="${i}"${main?` id="r${i}"`:''}><span class="nm"><b>${esc(s.name)}</b><span class="len">${lenStr(s.secs)} long</span><small>${esc((s.roles||[]).join(', '))}</small></span><span class="tm">${bub}<b data-cd="${i}"></b><small data-at="${i}"></small></span>${c.rows[i].state==='now'?`<span class="lbar"><span class="bar"><i data-bar="${i}"></i></span><span class="nums"><span><small>Elapsed</small><b data-el="${i}"></b></span>${!main&&canWrite?(c.held?`<span class="xbtn on" role="button" tabindex="0" data-a="release">Extended<small>tap to release</small></span>`:`<span class="xbtn" role="button" tabindex="0" data-a="hold">Extend<small>Running Long</small></span>`):''}<span class="r"><small>Remaining</small><b data-rm="${i}"></b></span></span></span>`:!main&&i===upNext?`<span class="lbar"><span class="bar"><i style="width:0"></i></span><span class="nums"><span><small>Elapsed</small><b>0:00</b></span>${canWrite?`<span class="xbtn go2" role="button" tabindex="0" data-a="start" data-i="${i}">Start<small>This Section</small></span>`:''}<span class="r"><small>Remaining</small><b>${lenStr(s.secs)}</b></span></span></span>`:''}</${tag}>`}
 function actBlocks(c){const g=[];sections.forEach((s,i)=>{const l=g[g.length-1];if(l&&l.n===s.act){l.w+=s.secs||1;l.ix.push(i)}else g.push({n:s.act,w:s.secs||1,ix:[i]})});
   const nm=n=>String(n||'').replace(/\b1\b/,'One').replace(/\b2\b/,'Two').replace(/\b3\b/,'Three');
   return`<div class="blocks" aria-hidden="true">${g.map(b=>{const live=b.ix.some(i=>c.rows[i].state==='now');return`<div class="blk${live?' live':''}" style="flex:${b.w}"><div class="strip">${b.ix.map(i=>`<i class="${c.rows[i].state}${isMine(sections[i])?' me':''}" style="flex:${sections[i].secs||1}"></i>`).join('')}</div><span>${esc(nm(b.n))}</span></div>`}).join('')}</div>`}
@@ -355,7 +358,7 @@ function tick(){
     if(r.state==='now'){a='';b='';const el=now-r.start,pl=s.secs*1000,left=pl-el;
       document.querySelectorAll(`[data-bar="${i}"]`).forEach(x=>{x.style.width=Math.min(100,el/pl*100).toFixed(1)+'%';x.parentNode.classList.toggle('over',left<0)});
       document.querySelectorAll(`[data-el="${i}"]`).forEach(x=>x.textContent=fmt(el));
-      document.querySelectorAll(`[data-rm="${i}"]`).forEach(x=>x.textContent=left>=0?fmt(left):'+'+fmt(-left)+' over')}
+      document.querySelectorAll(`[data-rm="${i}"]`).forEach(x=>{x.textContent=left>=0?fmt(left):'+'+fmt(-left);const l=x.previousElementSibling;if(l)l.textContent=left>=0?'Remaining':'Over by'})}
     else if(r.state==='done'){a=r.dur!=null?L('Ran',fmt(r.dur)):L('Done','');b=ck(r.start)}
     else if(r.state==='past'){a=L('Done','');b=r.start!=null?ck(r.start):''}
     else if(r.state==='skipped'){a=L('Skipped','');b=''}
@@ -492,7 +495,7 @@ document.addEventListener('click',async e=>{
     case'csv':try{await navigator.clipboard.writeText(csv());toast('Copied. Paste into a spreadsheet.')}catch(err){toast('Couldn’t copy on this device')}break;
   }
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('xbtn')){e.preventDefault();e.target.click()}});
 const fieldEdit=e=>{const f=e.target.dataset&&e.target.dataset.f;if(!f)return;const s=e.target.dataset.s;(sdraft[s]=sdraft[s]||{})[f]=e.target.value;const b=document.getElementById('sv-'+s);if(b){b.className='btn';b.textContent='Save changes'}};
 document.addEventListener('input',e=>{if(e.target.id==='sched')draft=e.target.value;fieldEdit(e)});
 document.addEventListener('change',fieldEdit);
