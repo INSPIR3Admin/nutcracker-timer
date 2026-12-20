@@ -424,7 +424,8 @@ function renderSetup(){
     h+=`<div class="card"><div class="row2" style="justify-content:space-between;margin-bottom:10px"><b style="font-size:17px">${esc(s.label||s.id)}</b><span class="badge${isLive?'':' ice'}">${isLive?'Running on Live tab':esc(st)}</span></div>
     <div class="grid"><div><label for="l-${esc(s.id)}">Name</label><input id="l-${esc(s.id)}" data-f="l" data-s="${esc(s.id)}" value="${esc(dr.l??(s.short||s.label||''))}"></div><div><label for="d-${esc(s.id)}">Date</label><input type="date" id="d-${esc(s.id)}" data-f="d" data-s="${esc(s.id)}" value="${esc(dr.d??(s.date||''))}"></div><div><label for="tm-${esc(s.id)}">Curtain time</label><input type="time" step="60" id="tm-${esc(s.id)}" data-f="tm" data-s="${esc(s.id)}" value="${esc(dr.tm??(s.time||''))}"></div></div>
     <p class="muted" style="margin:0 0 10px">${esc(st)}${n?` · ${n} section time${n===1?'':'s'} recorded`:''}</p>
-    <div class="row2"><button class="btn${dirty?'':' alt'}" id="sv-${esc(s.id)}" data-a="saveshow" data-s="${esc(s.id)}">${dirty?'Save changes':'Save'}</button>${isLive?'':`<button class="btn" data-a="golive" data-s="${esc(s.id)}">Run this show</button>`}${n||m._end!=null?`<button class="btn warn" data-a="clear" data-s="${esc(s.id)}">${armed==='clear:'+s.id?'Tap again to erase times':'Clear recorded times'}</button>`:''}</div></div>`}
+    <div class="row2"><button class="btn${dirty?'':' alt'}" id="sv-${esc(s.id)}" data-a="saveshow" data-s="${esc(s.id)}">${dirty?'Save changes':'Save'}</button>${isLive?'':`<button class="btn" data-a="golive" data-s="${esc(s.id)}">Run this show</button>`}${n||m._end!=null?`<button class="btn warn" data-a="clear" data-s="${esc(s.id)}">${armed==='clear:'+s.id?'Tap again to erase times':'Clear recorded times'}</button>`:''}${isLive?`<span class="muted" style="flex-basis:100%">This is the show running on the Live tab. Run another show first to delete it.</span>`:`<button class="btn warn" data-a="delshow" data-s="${esc(s.id)}">${armed==='del:'+s.id?`Tap again to delete${n||m._end!=null?' it and its recorded times':''}`:'Delete show'}</button>`}</div></div>`}
+  h+=`<button class="btn alt" data-a="addshow" style="width:100%;margin-bottom:14px">+ Add a performance</button>`;
   h+=`<div class="card"><h3>Running order</h3><p class="muted">One section per line: <code>Act | Scene | Section | Characters | Length</code>. Characters are comma separated. Length is m:ss. Recorded times stay attached to a section as long as its name doesn’t change.</p><textarea id="sched" spellcheck="false" aria-label="Running order">${esc(draft??schedText())}</textarea><div class="row2" style="margin-top:10px"><button class="btn" data-a="savesched">Save running order</button><span class="muted">${sections.length} sections · ${fmt(totalPlan())} planned</span></div></div>`;
   el.innerHTML=h}
 async function saveSched(btn){
@@ -474,7 +475,7 @@ document.addEventListener('click',async e=>{
   if(t.classList.contains('veil')&&e.target!==t)return;
   const a=t.dataset.a,i=+t.dataset.i;
   if(!a&&t.matches('button.row')){rowSheet(i);return}
-  if(a!=='clear'&&armed){armed=null}
+  if(a!=='clear'&&a!=='delshow'&&armed){armed=null}
   switch(a){
     case'close':closeSheet();break;
     case'admin':adminSheet(false);break;
@@ -500,6 +501,12 @@ document.addEventListener('click',async e=>{
     case'nudge':closeSheet();await act(null,()=>nudge(i,+t.dataset.ms));break;
     case'saveshow':{const s=t.dataset.s,dr=sdraft[s]||{},g=(x,f)=>{const el=document.getElementById(x+s);return dr[f]??(el?el.value:'')};const v={label:g('l-','l'),short:g('l-','l'),date:g('d-','d'),time:g('tm-','tm')};if(!v.date||!v.time){toast('Pick a date and a curtain time first');break}await act(t,async()=>{if(await write(()=>db.doc('shows/'+s).update(v))){delete sdraft[s];renderSetup();toast('Saved: '+dateLabel(v))}});break}
     case'golive':{const s=t.dataset.s;pick=null;store.set('nut.pick',null);await act(t,()=>write(()=>db.doc('config/live').set({showId:s})));break}
+    case'addshow':{const ss=orderedShows(),id='show'+Date.now().toString(36),d=new Date(),pad=x=>String(x).padStart(2,'0');
+      const v={label:'New show',short:'New show',date:`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,time:'19:00',order:ss.reduce((a,x)=>Math.max(a,x.order||0),0)+1};
+      await act(t,async()=>{if(await write(()=>db.doc('shows/'+id).set(v))){toast('Added. Set its name, date and curtain time, then Save.');setTimeout(()=>{const e=document.getElementById('l-'+id);if(e){e.scrollIntoView({block:'center'});e.focus();e.select()}},300)}});break}
+    case'delshow':{const s=t.dataset.s;if(s===liveId){toast('Run another show first');break}if(armed!=='del:'+s){armed='del:'+s;renderSetup();break}armed=null;
+      await act(t,async()=>{for(const k of Object.keys(marks[s]||{})){if(!await write(()=>db.doc(`shows/${s}/marks/${k}`).delete()))return}
+        if(await write(()=>db.doc('shows/'+s).delete())){if(pick===s){pick=null;store.set('nut.pick',null)}delete marks[s];delete sdraft[s];toast('Show deleted');renderAll()}});break}
     case'clear':{const s=t.dataset.s;if(armed!=='clear:'+s){armed='clear:'+s;renderSetup();break}armed=null;await act(t,async()=>{for(const k of Object.keys(marks[s]||{})){if(!await write(()=>db.doc(`shows/${s}/marks/${k}`).delete()))break}toast('Times cleared')});break}
     case'savesched':await saveSched(t);break;
     case'csv':try{await navigator.clipboard.writeText(csv());toast('Copied. Paste into a spreadsheet.')}catch(err){toast('Couldn’t copy on this device')}break;
