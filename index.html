@@ -350,7 +350,7 @@ function tick(){
   if(sig(c)!==lastSig){renderHeader();renderLive();return}
   const ck=t=>clock(t).toLowerCase(),L=(w,v)=>`<span class="lbl">${w}</span> ${v}`;
   c.rows.forEach((r,i)=>{const s=sections[i],cds=document.querySelectorAll(`[data-cd="${i}"]`),ats=document.querySelectorAll(`[data-at="${i}"]`);if(!cds.length)return;let a,b,soon=false;
-    if(r.state==='now'){a=L('Elapsed',fmt(now-r.start));b=ck(r.start);const el=now-r.start,pl=s.secs*1000,left=pl-el;
+    if(r.state==='now'){a='';b=ck(r.start);const el=now-r.start,pl=s.secs*1000,left=pl-el;
       document.querySelectorAll(`[data-bar="${i}"]`).forEach(x=>{x.style.width=Math.min(100,el/pl*100).toFixed(1)+'%';x.parentNode.classList.toggle('over',left<0)});
       document.querySelectorAll(`[data-el="${i}"]`).forEach(x=>x.textContent=fmt(el));
       document.querySelectorAll(`[data-rm="${i}"]`).forEach(x=>x.textContent=left>=0?fmt(left):'+'+fmt(-left)+' over')}
