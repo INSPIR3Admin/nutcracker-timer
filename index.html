@@ -231,7 +231,9 @@ function parseLen(s){s=String(s||'').trim();if(!s)return 0;const p=s.split(':').
 function lenStr(sec){const m=Math.floor(sec/60),s=sec%60;return`${m}:${String(s).padStart(2,'0')}`}
 const totalPlan=()=>sections.reduce((a,s)=>a+(s.secs||0),0)*1000;
 const orderedShows=()=>Object.entries(shows).map(([id,d])=>({id,...d})).sort((a,b)=>(a.order||0)-(b.order||0));
-const isMine=s=>myAdd.includes(s.id)||(!myDrop.includes(s.id)&&myRoles.length>0&&(s.roles||[]).some(r=>myRoles.includes(r)));
+const isFinale=s=>{const f=sections.filter(x=>/finale/i.test(x.name));return f.length?f.includes(s):s===sections[sections.length-1]};
+/* Everyone is in the finale: any picked character stars it. */
+const isMine=s=>myAdd.includes(s.id)||(!myDrop.includes(s.id)&&myRoles.length>0&&(isFinale(s)||(s.roles||[]).some(r=>myRoles.includes(r))));
 const hasMine=()=>sections.some(isMine);
 const saveMine=()=>{store.set('nut.myRoles',myRoles);store.set('nut.myAdd',myAdd);store.set('nut.myDrop',myDrop);store.set('nut.onlyMine',onlyMine)};
 
@@ -378,7 +380,7 @@ function rowSheet(i){
 function mySheetHtml(){
   const all=[];sections.forEach(s=>(s.roles||[]).forEach(r=>{if(!all.includes(r))all.push(r)}));let key=null,list='';
   sections.forEach((s,i)=>{const k=s.act;if(k!==key){key=k;list+=`<p class="mylh">${esc(s.act)}</p>`}const on=isMine(s);list+=`<button class="mysec${on?' on':''}" data-a="mysec" data-id="${esc(s.id)}" aria-pressed="${on}"><span class="st">${on?'★':'☆'}</span><span><b>${esc(s.name)}</b><small>${esc((s.roles||[]).join(', ')||s.scene||'')}</small></span></button>`});
-  return`<h3>My scenes</h3><p>Pick the characters you play and their scenes get a ★. Then tap any scene below to add or remove it. Saved on this phone only.</p><p class="mylh">Characters</p><div class="chips">${all.map(r=>`<button class="chip${myRoles.includes(r)?' on':''}" data-a="role" data-r="${esc(r)}" aria-pressed="${myRoles.includes(r)}">${esc(r)}</button>`).join('')}</div><p class="mylh" style="margin-top:4px">Scenes · ${sections.filter(isMine).length} selected</p><div class="mylist">${list}</div><button class="btn" data-a="close">Done</button>${hasMine()?`<button class="btn alt" data-a="clearroles">Clear my scenes</button>`:''}`}
+  return`<h3>My scenes</h3><p>Pick the characters you play and their scenes get a ★ (the Finale is always included). In a divertissement? Also pick “All Divertissements” for the Greeting. Then tap any scene below to add or remove it. Saved on this phone only.</p><p class="mylh">Characters</p><div class="chips">${all.map(r=>`<button class="chip${myRoles.includes(r)?' on':''}" data-a="role" data-r="${esc(r)}" aria-pressed="${myRoles.includes(r)}">${esc(r)}</button>`).join('')}</div><p class="mylh" style="margin-top:4px">Scenes · ${sections.filter(isMine).length} selected</p><div class="mylist">${list}</div><button class="btn" data-a="close">Done</button>${hasMine()?`<button class="btn alt" data-a="clearroles">Clear my scenes</button>`:''}`}
 function rolesSheet(){sheet(mySheetHtml())}
 function refreshMySheet(){const sh=$('#layer .sheet');if(!sh)return;const y=sh.scrollTop;sh.innerHTML=mySheetHtml();sh.scrollTop=y;renderLive()}
 
