@@ -108,6 +108,12 @@ body.viewer{padding-bottom:calc(30px + env(safe-area-inset-bottom))}
 .sheet p{color:var(--mute);margin:0 0 14px}
 .sheet .btn{width:100%;margin-bottom:8px;min-height:54px;font-size:17px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.myp{margin-bottom:12px}.myp .mine{margin-bottom:8px}.myrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.myrow span{flex:1 1 100%;color:var(--mute);font-size:14px}.myrow b{color:var(--ice)}
+.mylh{font-size:13px;font-weight:700;color:var(--mute);margin:10px 0 6px}
+.mylist{display:grid;gap:6px;margin-bottom:14px}
+.mysec{display:flex;gap:12px;align-items:center;text-align:left;width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:52px;color:var(--ink)}
+.mysec .st{font-size:22px;color:var(--mute);width:1.2em;flex:none}.mysec small{display:block;color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mysec.on{border-color:var(--ice);background:var(--icesoft)}.mysec.on .st{color:var(--ice)}
 .chip{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:9px 14px;font-weight:600;font-size:15px;min-height:44px}
 .picker{display:flex;gap:8px;margin-bottom:12px;padding-bottom:2px}.picker .chip{flex:none;white-space:nowrap}.dot{font-size:12px;opacity:.85}
 .chip.on{background:var(--ice);border-color:var(--ice);color:var(--bg)}
@@ -206,7 +212,7 @@ let db=null,canWrite=false,writeKnown=false,readOnlyHit=false;
 let sections=[],shows={},liveId=null,marks={},markSubs={};
 let pick=store.get('nut.pick',null);const SID=()=>(pick&&shows[pick])?pick:liveId;
 const got={sched:false,shows:false,live:false};
-let view='live',myRoles=[],lastCur=null,busy=false,draft=null,armed=null,sdraft={},setupStale=false;
+let view='live',myRoles=store.get('nut.myRoles',[]),myAdd=store.get('nut.myAdd',[]),myDrop=store.get('nut.myDrop',[]),onlyMine=store.get('nut.onlyMine',false),lastCur=null,busy=false,draft=null,armed=null,sdraft={},setupStale=false;
 
 /* ---------- time helpers ---------- */
 function fmt(ms){let s=Math.max(0,Math.round(ms/1000));const h=Math.floor(s/3600);s-=h*3600;const m=Math.floor(s/60);s-=m*60;return h?`${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`:`${m}:${String(s).padStart(2,'0')}`}
@@ -219,7 +225,9 @@ function parseLen(s){s=String(s||'').trim();if(!s)return 0;const p=s.split(':').
 function lenStr(sec){const m=Math.floor(sec/60),s=sec%60;return`${m}:${String(s).padStart(2,'0')}`}
 const totalPlan=()=>sections.reduce((a,s)=>a+(s.secs||0),0)*1000;
 const orderedShows=()=>Object.entries(shows).map(([id,d])=>({id,...d})).sort((a,b)=>(a.order||0)-(b.order||0));
-const isMine=s=>myRoles.length&&(s.roles||[]).some(r=>myRoles.includes(r));
+const isMine=s=>myAdd.includes(s.id)||(!myDrop.includes(s.id)&&myRoles.length>0&&(s.roles||[]).some(r=>myRoles.includes(r)));
+const hasMine=()=>sections.some(isMine);
+const saveMine=()=>{store.set('nut.myRoles',myRoles);store.set('nut.myAdd',myAdd);store.set('nut.myDrop',myDrop);store.set('nut.onlyMine',onlyMine)};
 
 /* ---------- the model: actual starts + predictions ---------- */
 function compute(sid,now){
@@ -287,12 +295,12 @@ function renderLive(){
   const el=$('#v-live'),ctl=$('#ctl');
   if(!sections.length||!shows[SID()]){ctl.hidden=true;el.innerHTML=picker()+((got.sched&&got.shows&&got.live)?`<div class="card"><h3>${!sections.length?'No running order yet':'No performance selected'}</h3><p class="muted">${canWrite?'Open Setup to choose which performance is running.':'Once the stage manager picks tonight’s performance, the schedule will appear here.'}</p></div>`:'<p class="muted">Loading the schedule…</p>');return}
   const c=compute(SID(),Date.now());
-  let h=picker()+`<section class="status" aria-label="Show Status"><h2 class="stt">Show Status</h2><div id="hero"></div></section><section class="status tl" aria-label="Show Timeline"><h2 class="stt">Show Timeline</h2><div class="strip" aria-hidden="true">${sections.map((s,i)=>`<i class="${c.rows[i].state}${isMine(s)?' me':''}" style="flex:${s.secs||1}"></i>`).join('')}</div>`;
+  const hm=hasMine(),nm=sections.filter(isMine).length;let h=picker()+`<section class="myp" aria-label="My scenes"><div id="mine"></div>${hm?`<div class="myrow"><span>★ You’re in <b>${nm}</b> of ${sections.length} sections</span><button class="chip${onlyMine?' on':''}" data-a="onlymine" aria-pressed="${onlyMine}">${onlyMine?'Showing only mine':'Show only mine'}</button><button class="chip" data-a="roles">Edit</button></div>`:''}</section><section class="status" aria-label="Show Status"><h2 class="stt">Show Status</h2><div id="hero"></div></section><section class="status tl" aria-label="Show Timeline"><h2 class="stt">Show Timeline</h2><div class="strip" aria-hidden="true">${sections.map((s,i)=>`<i class="${c.rows[i].state}${isMine(s)?' me':''}" style="flex:${s.secs||1}"></i>`).join('')}</div>`;
   const acts=[];sections.forEach(s=>{const a=acts[acts.length-1];if(a&&a.n===s.act)a.w+=s.secs;else acts.push({n:s.act,w:s.secs})});
   h+=`<div class="acts">${acts.map(a=>`<span style="flex:${a.w||1}">${esc(a.n)}</span>`).join('')}</div><div class="tlfoot"><span><small id="tlS1"></small><b id="tlS2"></b></span><span class="r"><small id="tlE1"></small><b id="tlE2"></b></span></div></section>`;
   let key=null;const upNext=c.ended||c.autoEnded?-1:c.cur>=0?c.cur+1:!c.started?0:-1;
   if(c.cur>=0){const top=rowHtml(c.cur,c,upNext,false)+(upNext>=0&&upNext<sections.length?rowHtml(upNext,c,upNext,false):`<div class="row lastnote"><span class="nm"><b>Final curtain next</b></span></div>`);h=h.replace('<div id="hero"></div>',`<div id="hero" class="top2">${top}<p class="endline" id="endline"></p></div>`)}
-  sections.forEach((s,i)=>{const k=s.act+'|'+s.scene;if(k!==key){key=k;h+=`<h3 class="scene">${esc(s.scene||s.act)}<span>${esc(s.act)}</span></h3>`}
+  const filt=onlyMine&&hm;sections.forEach((s,i)=>{if(filt&&!isMine(s))return;const k=s.act+'|'+s.scene;if(k!==key){key=k;h+=`<h3 class="scene">${esc(s.scene||s.act)}<span>${esc(s.act)}</span></h3>`}
     h+=rowHtml(i,c,upNext,true)});
   el.innerHTML=h;
   if(canWrite){
@@ -336,7 +344,7 @@ function tick(){
   else if(!c.started){const p=planned(sh),late=p!=null&&p<=now;hero.className='hero';hero.innerHTML=`<p class="k">${late?'Not started yet · starting any moment':'Curtain up in'}</p><p class="big">${p==null?'—':late?'+'+fmt(now-p):fmtUp(p-now)}</p><p class="sub">${late?`Planned curtain was ${clock(p)}, so it’s ${fmt(now-p)} past. Timers start when the stage manager taps <b>Curtain up</b>.<br>`:''}${esc(sh.label||'')} · ${esc(dateLabel(sh))}<br>Opens with <b>${esc(sections[0].name)}</b> · runs about ${fmt(totalPlan())}</p>`}
   else{const drift=c.end-(c.first+totalPlan()),e=$('#endline');if(e)e.textContent=(c.held&&c.cur>=0?`Holding ${sections[c.cur].name} until the next tap · `:'')+`Show ends ≈ ${clock(c.end).toLowerCase()} · ${Math.abs(drift)<30000?'on plan':`${fmt(Math.abs(drift))} ${drift>0?'behind':'ahead of'} plan`}`}
   const mine=$('#mine')||{};
-  if(!myRoles.length){mine.innerHTML=`<button class="mine plain" data-a="roles">★ Pick your characters to see when you’re on next</button>`}
+  if(!hasMine()){mine.innerHTML=`<button class="mine plain" data-a="roles">★ Pick your characters or scenes to mark the ones you’re in</button>`}
   else{let j=-1;for(let i=0;i<sections.length;i++){if((c.rows[i].state==='now'||c.rows[i].state==='future')&&isMine(sections[i])){j=i;break}}
     let t;if(j<0)t=`<span class="t"><small>Your parts</small><b>${c.ended?'Show complete. Great work!':'No more parts for you today'}</b></span>`;
     else if(c.rows[j].state==='now')t=`<span class="t"><small>You’re on now</small><b>${esc(sections[j].name)}</b></span>`;
@@ -357,9 +365,12 @@ function rowSheet(i){
   else if(r.state==='past')h+=`<p>This section wasn’t timed.</p>`;
   else h+=`<p>This section was skipped.</p>`;
   sheet(h+`<button class="btn alt" data-a="close">Close</button>`)}
-function rolesSheet(){
-  const all=[];sections.forEach(s=>(s.roles||[]).forEach(r=>{if(!all.includes(r))all.push(r)}));
-  sheet(`<h3>Your characters</h3><p>Pick every character you dance. Your sections get a ★ and you’ll see a countdown to your next one. In a divertissement? Also pick “All Divertissements”. Saved on this phone only.</p><div class="chips">${all.map(r=>`<button class="chip${myRoles.includes(r)?' on':''}" data-a="role" data-r="${esc(r)}" aria-pressed="${myRoles.includes(r)}">${esc(r)}</button>`).join('')}</div><button class="btn" data-a="close">Done</button>${myRoles.length?`<button class="btn alt" data-a="clearroles">Clear my picks</button>`:''}`)}
+function mySheetHtml(){
+  const all=[];sections.forEach(s=>(s.roles||[]).forEach(r=>{if(!all.includes(r))all.push(r)}));let key=null,list='';
+  sections.forEach((s,i)=>{const k=s.act;if(k!==key){key=k;list+=`<p class="mylh">${esc(s.act)}</p>`}const on=isMine(s);list+=`<button class="mysec${on?' on':''}" data-a="mysec" data-id="${esc(s.id)}" aria-pressed="${on}"><span class="st">${on?'★':'☆'}</span><span><b>${esc(s.name)}</b><small>${esc((s.roles||[]).join(', ')||s.scene||'')}</small></span></button>`});
+  return`<h3>My scenes</h3><p>Pick the characters you play and their scenes get a ★. Then tap any scene below to add or remove it. Saved on this phone only.</p><p class="mylh">Characters</p><div class="chips">${all.map(r=>`<button class="chip${myRoles.includes(r)?' on':''}" data-a="role" data-r="${esc(r)}" aria-pressed="${myRoles.includes(r)}">${esc(r)}</button>`).join('')}</div><p class="mylh" style="margin-top:4px">Scenes · ${sections.filter(isMine).length} selected</p><div class="mylist">${list}</div><button class="btn" data-a="close">Done</button>${hasMine()?`<button class="btn alt" data-a="clearroles">Clear my scenes</button>`:''}`}
+function rolesSheet(){sheet(mySheetHtml())}
+function refreshMySheet(){const sh=$('#layer .sheet');if(!sh)return;const y=sh.scrollTop;sh.innerHTML=mySheetHtml();sh.scrollTop=y;renderLive()}
 
 /* ---------- setup ---------- */
 function schedText(){return sections.map(s=>[s.act,s.scene,s.name,(s.roles||[]).join(', '),lenStr(s.secs)].join(' | ')).join('\n')}
@@ -433,8 +444,10 @@ document.addEventListener('click',async e=>{
     case'lock':lockAdmin();break;
     case'pick':{const s2=t.dataset.s;pick=s2===liveId?null:s2;store.set('nut.pick',pick);lastCur=null;renderAll();break}
     case'roles':rolesSheet();break;
-    case'role':{const r=t.dataset.r;myRoles=myRoles.includes(r)?myRoles.filter(x=>x!==r):[...myRoles,r];store.set('nut.myRoles',myRoles);t.classList.toggle('on');t.setAttribute('aria-pressed',myRoles.includes(r));renderLive();break}
-    case'clearroles':myRoles=[];store.set('nut.myRoles',myRoles);closeSheet();renderLive();break;
+    case'role':{const r=t.dataset.r;myRoles=myRoles.includes(r)?myRoles.filter(x=>x!==r):[...myRoles,r];saveMine();refreshMySheet();break}
+    case'mysec':{const id=t.dataset.id,s=sections.find(x=>x.id===id);if(!s)break;if(isMine(s)){if(myAdd.includes(id))myAdd=myAdd.filter(x=>x!==id);if(isMine(s))myDrop=[...myDrop,id]}else{myDrop=myDrop.filter(x=>x!==id);if(!isMine(s))myAdd=[...myAdd,id]}saveMine();refreshMySheet();break}
+    case'onlymine':onlyMine=!onlyMine;saveMine();lastCur=null;renderLive();break;
+    case'clearroles':myRoles=[];myAdd=[];myDrop=[];onlyMine=false;saveMine();closeSheet();renderLive();break;
     case'next':await act(t,()=>startSection(i));break;
     case'end':await act(t,endShow);break;
     case'hold':await act(t,holdNow);break;
