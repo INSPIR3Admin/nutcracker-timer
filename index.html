@@ -94,6 +94,7 @@ main{max-width:900px;margin:0 auto;padding:14px max(14px,env(safe-area-inset-lef
 .go small{display:block;font-weight:500;font-size:13px;opacity:.85}
 .go:disabled{opacity:.5}
 .sec{background:var(--card);border:1px solid var(--line);border-radius:14px;font-weight:600;min-height:62px;padding:8px 14px}
+.sec.hold{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;font-weight:800;font-size:16px;color:var(--ink)}.sec.hold small{font-weight:500;font-size:11px;color:var(--mute)}.sec.hold.on{background:#ffb020;border-color:#ffb020;color:#1d1013}.sec.hold.on small{color:#1d1013}
 .btn{background:var(--red);color:#fff;border:0;border-radius:11px;font-weight:700;padding:10px 16px;min-height:44px}
 .btn.alt{background:none;color:var(--ink);border:1px solid var(--line)}
 .btn.warn{background:none;color:var(--over);border:1px solid var(--over)}
@@ -229,9 +230,10 @@ function compute(sid,now){
   const rows=sections.map(()=>({start:null,state:'future',dur:null,rec:false}));
   for(let i=0;i<=last;i++){const t=m[sections[i].id];if(t!=null){rows[i].start=t;rows[i].state='done';rows[i].rec=true}else rows[i].state='past'}
   for(let i=0;i<=last;i++){if(!rows[i].rec)continue;let nx=null;if(i<last){if(rows[i+1].rec)nx=rows[i+1].start}else if(ended&&i===n-1)nx=m._end;rows[i].dur=nx!=null?nx-rows[i].start:null}
+  const held=!ended&&last>=0&&m._hold!=null&&m._hold>=rows[last].start;
   const aI=last>=0?last:0,aT=last>=0?rows[last].start:(p!=null?Math.max(p,now):now);let t=aT;
   if(aT!=null)for(let i=aI;i<n;i++){
-    if(!(i===last&&rows[i].rec))rows[i].start=t;const end=t+sections[i].secs*1000;
+    if(!(i===last&&rows[i].rec))rows[i].start=t;let end=t+sections[i].secs*1000;if(held&&i===last)end=Math.max(end,now+1000);
     if(i>last)rows[i].state=ended?'skipped':last<0?'future':end<=now?'past':t<=now?'now':'future';
     else if(i===last&&!ended&&end>now)rows[i].state='now';
     t=end}
@@ -240,9 +242,9 @@ function compute(sid,now){
   const started=last>=0;
   const autoEnded=!ended&&started&&cur<0;
   let first=rows[0].start;if(first==null&&last>=0){const fr=rows.find(r=>r.rec).start;first=fr}
-  return{rows,last,cur,ended,autoEnded,started,recorded:last>=0||ended,end:ended?m._end:t,first};
+  return{rows,last,cur,ended,autoEnded,started,held,recorded:last>=0||ended,end:ended?m._end:t,first};
 }
-const sig=c=>c.rows.map(r=>r.state+(r.rec?1:0)).join()+c.ended+c.autoEnded;
+const sig=c=>c.rows.map(r=>r.state+(r.rec?1:0)).join()+c.ended+c.autoEnded+c.held;
 let lastSig='';
 
 /* ---------- writes ---------- */
@@ -255,6 +257,10 @@ async function write(fn){
   return true}
 const markRef=(sid,id)=>db.doc(`shows/${sid}/marks/${id}`);
 async function startSection(i){const sid=SID();await write(()=>markRef(sid,sections[i].id).set({t:Date.now()}))}
+async function holdNow(){const sid=SID(),c=compute(sid,Date.now());if(c.cur<0)return;
+  if(c.cur>c.last&&!await write(()=>markRef(sid,sections[c.cur].id).set({t:Math.round(c.rows[c.cur].start)})))return;
+  await write(()=>markRef(sid,'_hold').set({t:Date.now()}))}
+async function releaseHold(){const sid=SID();await write(()=>markRef(sid,'_hold').delete())}
 async function endShow(){const sid=SID();await write(()=>markRef(sid,'_end').set({t:Date.now()}))}
 async function undoLast(){const sid=SID(),m=marks[sid]||{};let k=null;for(const x in m)if(k==null||m[x]>m[k])k=x;if(k)await write(()=>markRef(sid,k).delete())}
 async function backTo(i){const sid=SID(),m=marks[sid]||{};const keep=new Set(sections.slice(0,i+1).map(s=>s.id));for(const k of Object.keys(m))if(!keep.has(k)){const ok=await write(()=>markRef(sid,k).delete());if(!ok)return}}
@@ -297,7 +303,8 @@ function renderLive(){
     else if(k>=0&&!c.rows[k].rec)main=go(k,`Start ${esc(sections[k].name)} ▶`,'Tap the moment it really begins');
     else if(k>=0&&k+1<n)main=go(k+1,`Start ${esc(sections[k+1].name)} ▶`,'Tap the moment it begins');
     else main=`<button class="go" id="goBtn" data-a="end">End show<small>Tap at final curtain</small></button>`;
-    $('#ctlIn').innerHTML=main+(c.recorded?`<button class="sec" data-a="undo">Undo</button>`:'');
+    const hb=c.started&&!c.ended&&c.cur>=0?(c.held?`<button class="sec hold on" data-a="release">Holding<small>tap to release</small></button>`:`<button class="sec hold" data-a="hold">Hold<small>running long</small></button>`):'';
+    $('#ctlIn').innerHTML=main+hb+(c.recorded?`<button class="sec" data-a="undo">Undo</button>`:'');
   }else ctl.hidden=true;
   lastSig=sig(c);tick();
   
@@ -327,7 +334,7 @@ function tick(){
   if(c.ended){const run=c.end-c.first;hero.className='hero';hero.innerHTML=`<p class="k">Show complete</p><p class="big">${fmt(run)}</p><p class="sub">Total running time · plan ${fmt(totalPlan())} · <b class="${run>totalPlan()?'over':'under'}">${esc(sgn(run-totalPlan()))}</b></p>`}
   else if(c.autoEnded){hero.className='hero';hero.innerHTML=`<p class="k">Show over by plan</p><p class="big">${clock(c.end)}</p><p class="sub">Planned final curtain${canWrite?'. Tap <b>End show</b> at the real final curtain to record it, or tap any section to restart the timers from there.':'.'}</p>`}
   else if(!c.started){const p=planned(sh),late=p!=null&&p<=now;hero.className='hero';hero.innerHTML=`<p class="k">${late?'Not started yet · starting any moment':'Curtain up in'}</p><p class="big">${p==null?'—':late?'+'+fmt(now-p):fmtUp(p-now)}</p><p class="sub">${late?`Planned curtain was ${clock(p)}, so it’s ${fmt(now-p)} past. Timers start when the stage manager taps <b>Curtain up</b>.<br>`:''}${esc(sh.label||'')} · ${esc(dateLabel(sh))}<br>Opens with <b>${esc(sections[0].name)}</b> · runs about ${fmt(totalPlan())}</p>`}
-  else{const drift=c.end-(c.first+totalPlan()),e=$('#endline');if(e)e.textContent=`Show ends ≈ ${clock(c.end).toLowerCase()} · ${Math.abs(drift)<30000?'on plan':`${fmt(Math.abs(drift))} ${drift>0?'behind':'ahead of'} plan`}`}
+  else{const drift=c.end-(c.first+totalPlan()),e=$('#endline');if(e)e.textContent=(c.held&&c.cur>=0?`Holding ${sections[c.cur].name} until the next tap · `:'')+`Show ends ≈ ${clock(c.end).toLowerCase()} · ${Math.abs(drift)<30000?'on plan':`${fmt(Math.abs(drift))} ${drift>0?'behind':'ahead of'} plan`}`}
   const mine=$('#mine')||{};
   if(!myRoles.length){mine.innerHTML=`<button class="mine plain" data-a="roles">★ Pick your characters to see when you’re on next</button>`}
   else{let j=-1;for(let i=0;i<sections.length;i++){if((c.rows[i].state==='now'||c.rows[i].state==='future')&&isMine(sections[i])){j=i;break}}
@@ -362,7 +369,7 @@ function renderSetup(){
   const ss=orderedShows();
   let h=`<h2 class="h">Setup</h2><div class="card"><h3>Who can run the timer</h3><p class="muted" style="margin:0 0 12px"><span class="badge ice">This phone can update the timer</span> Anyone with the link can watch the live schedule in any browser, no account needed. Stage managers tap <b>Admin</b> at the top and enter the admin passcode to get the Start, End show and Setup controls. The passcode is remembered on that phone until you lock it.</p><button class="btn alt" data-a="lock">Lock this phone (view only)</button></div>
   <h3 style="margin:18px 2px 8px">Performances</h3>`;
-  for(const s of ss){const m=marks[s.id]||{},n=Object.keys(m).filter(k=>k!=='_end').length,st=m._end!=null?'Finished':n?'In progress':'Not started',isLive=s.id===liveId,dr=sdraft[s.id]||{},dirty=Object.keys(dr).length>0;
+  for(const s of ss){const m=marks[s.id]||{},n=Object.keys(m).filter(k=>k!=='_end'&&k!=='_hold').length,st=m._end!=null?'Finished':n?'In progress':'Not started',isLive=s.id===liveId,dr=sdraft[s.id]||{},dirty=Object.keys(dr).length>0;
     h+=`<div class="card"><div class="row2" style="justify-content:space-between;margin-bottom:10px"><b style="font-size:17px">${esc(s.label||s.id)}</b><span class="badge${isLive?'':' ice'}">${isLive?'Running on Live tab':esc(st)}</span></div>
     <div class="grid"><div><label for="l-${esc(s.id)}">Name</label><input id="l-${esc(s.id)}" data-f="l" data-s="${esc(s.id)}" value="${esc(dr.l??(s.short||s.label||''))}"></div><div><label for="d-${esc(s.id)}">Date</label><input type="date" id="d-${esc(s.id)}" data-f="d" data-s="${esc(s.id)}" value="${esc(dr.d??(s.date||''))}"></div><div><label for="tm-${esc(s.id)}">Curtain time</label><input type="time" step="60" id="tm-${esc(s.id)}" data-f="tm" data-s="${esc(s.id)}" value="${esc(dr.tm??(s.time||''))}"></div></div>
     <p class="muted" style="margin:0 0 10px">${esc(st)}${n?` · ${n} section time${n===1?'':'s'} recorded`:''}</p>
@@ -430,6 +437,8 @@ document.addEventListener('click',async e=>{
     case'clearroles':myRoles=[];store.set('nut.myRoles',myRoles);closeSheet();renderLive();break;
     case'next':await act(t,()=>startSection(i));break;
     case'end':await act(t,endShow);break;
+    case'hold':await act(t,holdNow);break;
+    case'release':await act(t,releaseHold);break;
     case'undo':closeSheet();await act(t,undoLast);break;
     case'start':closeSheet();await act(null,()=>startSection(i));break;
     case'back':closeSheet();await act(null,()=>backTo(i));break;
