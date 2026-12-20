@@ -32,6 +32,8 @@ header{background:var(--red);color:#fff;padding:calc(10px + env(safe-area-inset-
 nav{display:flex;gap:4px;max-width:900px;margin:8px auto 0}
 nav a{flex:1;text-align:center;color:#fff;text-decoration:none;font-weight:600;font-size:15px;padding:10px 4px 11px;border-bottom:3px solid transparent;opacity:.8;min-height:44px}
 nav a.on{border-color:#fff;opacity:1}
+.qrbox{background:#fff;border-radius:16px;padding:14px;width:min(100%,280px);margin:4px auto 14px}.qrbox img{display:block;width:100%;height:auto;image-rendering:pixelated}
+.linkrow{margin-bottom:10px}.linkrow input{font-weight:600;text-align:center}
 nav button{flex:0 0 auto;background:none;border:0;color:#fff;font:600 14px Inter,sans-serif;opacity:.65;padding:10px 10px 11px;min-height:44px;border-bottom:3px solid transparent}
 main{max-width:900px;margin:0 auto;padding:14px max(14px,env(safe-area-inset-left))}
 .note{background:var(--icesoft);border-radius:12px;padding:12px 14px;margin-bottom:12px}
@@ -418,8 +420,9 @@ document.addEventListener('click',async e=>{
   switch(a){
     case'close':closeSheet();break;
     case'admin':adminSheet(false);break;
-    case'share':{const url=location.origin+location.pathname;try{if(navigator.share){await navigator.share({title:'Nutcracker show timer',text:'Live Nutcracker show schedule',url});break}}catch(err){if(err&&err.name==='AbortError')break}
-      try{await navigator.clipboard.writeText(url);toast('Link copied. Paste it anywhere to share.')}catch(err){sheet(`<h3>Share this timer</h3><p>Send this link to cast and crew. It opens in any browser, no account needed.</p><input readonly value="${esc(url)}" onfocus="this.select()" style="margin-bottom:12px"><button class="btn alt" data-a="close">Done</button>`)}break}
+    case'share':{const url='https://inspir3admin.github.io/nutcracker-timer/';sheet(`<h3>Share this timer</h3><p>Anyone can open it in any browser, no account needed. Let someone scan the code from your screen, or copy the link.</p><div class="qrbox"><img src="qr.svg" alt="QR code for the timer link" width="240" height="240"></div><div class="linkrow"><input id="shareurl" readonly value="${esc(url)}" aria-label="Timer link"></div><button class="btn" data-a="copylink">Copy link</button>${navigator.share?'<button class="btn alt" data-a="sharesheet">Send with Messages, AirDrop…</button>':''}<button class="btn alt" data-a="close">Done</button>`);break}
+    case'copylink':{const u=$('#shareurl');try{await navigator.clipboard.writeText(u.value);t.textContent='Copied ✓'}catch(err){u.focus();u.select();u.setSelectionRange(0,999);try{document.execCommand('copy');t.textContent='Copied ✓'}catch(e2){t.textContent='Link selected: copy it'}}break}
+    case'sharesheet':{try{await navigator.share({title:'Nutcracker show timer',text:'Live Nutcracker show schedule',url:$('#shareurl').value})}catch(err){}break}
     case'lock':lockAdmin();break;
     case'pick':{const s2=t.dataset.s;pick=s2===liveId?null:s2;store.set('nut.pick',pick);lastCur=null;renderAll();break}
     case'roles':rolesSheet();break;
