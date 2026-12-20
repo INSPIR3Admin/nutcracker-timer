@@ -60,7 +60,7 @@ main{max-width:900px;margin:0 auto;padding:14px max(14px,env(safe-area-inset-lef
 .strip i{background:var(--line);position:relative}
 .strip i.done,.strip i.past{background:var(--done)}.strip i.skipped{background:repeating-linear-gradient(45deg,var(--line) 0 3px,transparent 3px 6px)}
 .strip i.now{background:var(--red)}.strip i.me{box-shadow:inset 0 -6px 0 var(--ice)}
-.acts{display:flex;font-size:12px;color:var(--mute);margin-bottom:14px;gap:2px}
+.acts{display:flex;font-size:12px;color:var(--mute);margin-bottom:14px;gap:2px}.tl .acts span{overflow:visible!important;text-overflow:clip!important;white-space:nowrap;text-align:center}
 .acts span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .scene{font:600 17px/1.2 Fraunces,Georgia,serif;margin:18px 2px 6px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .scene span{font:500 12px Inter,sans-serif;color:var(--mute);white-space:nowrap}
@@ -93,7 +93,7 @@ main{max-width:900px;margin:0 auto;padding:14px max(14px,env(safe-area-inset-lef
 .bub.live{background:#fff;color:var(--red);box-shadow:0 0 0 2px #6e0a1e}
 .row.now{box-shadow:0 0 0 3px #6e0a1e}
 .bub.next{background:var(--ice);color:var(--bg)}
-.row.upnext{border:2px solid var(--ice)}.row.upnext.me{border-left-width:6px}
+.row.upnext{border:2px solid #ff3b5c}.row.upnext.me{border-left:6px solid var(--ice)}
 .ctl{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border-top:1px solid var(--line);padding:10px max(14px,env(safe-area-inset-left)) calc(10px + env(safe-area-inset-bottom))}
 .ctl div{max-width:900px;margin:0 auto;display:flex;gap:8px}
 .go{flex:1;background:var(--red);color:#fff;border:0;border-radius:14px;font-weight:800;font-size:19px;min-height:62px;padding:8px 14px;line-height:1.15}
@@ -311,7 +311,7 @@ function renderLive(){
   const c=compute(SID(),Date.now());
   const hm=hasMine();let h=picker()+`<section class="status myp${myOpen?' open':''}" aria-label="My scenes"><button class="myhead" data-a="mytoggle" aria-expanded="${myOpen}"><span class="stt">★ My scenes</span><span id="mine" class="mysum"></span><span class="chev" aria-hidden="true">${myOpen?'▲':'▼'}</span></button>${myOpen?`<div class="mybody">${myBodyHtml()}</div>`:''}</section><section class="status" aria-label="Show Status"><h2 class="stt">Show Status</h2><div id="hero"></div></section><section class="status tl" aria-label="Show Timeline"><h2 class="stt">Show Timeline</h2>${tlNow(c)}<div class="strip" aria-hidden="true">${sections.map((s,i)=>`<i class="${c.rows[i].state}${isMine(s)?' me':''}" style="flex:${s.secs||1}"></i>`).join('')}</div>`;
   const acts=[];sections.forEach(s=>{const a=acts[acts.length-1];if(a&&a.n===s.act)a.w+=s.secs;else acts.push({n:s.act,w:s.secs})});
-  h+=`<div class="acts">${acts.map(a=>`<span style="flex:${a.w||1}">${esc(a.n)}</span>`).join('')}</div><div class="tlfoot"><span><small id="tlS1"></small><b id="tlS2"></b></span><span class="r"><small id="tlE1"></small><b id="tlE2"></b></span></div></section>`;
+  h+=`<div class="acts">${acts.map(a=>`<span style="flex:${a.w||1}">${/^act\b/i.test(a.n)?'':esc(a.n)}</span>`).join('')}</div><div class="tlfoot"><span><small id="tlS1"></small><b id="tlS2"></b></span><span class="r"><small id="tlE1"></small><b id="tlE2"></b></span></div></section>`;
   let key=null;const upNext=c.ended||c.autoEnded?-1:c.cur>=0?c.cur+1:!c.started?0:-1;
   if(c.cur>=0){const top=rowHtml(c.cur,c,upNext,false)+(upNext>=0&&upNext<sections.length?rowHtml(upNext,c,upNext,false):`<div class="row lastnote"><span class="nm"><b>Final curtain next</b></span></div>`);h=h.replace('<div id="hero"></div>',`<div id="hero" class="top2">${top}<p class="endline" id="endline"></p></div>`)}
   const filt=onlyMine&&hm;sections.forEach((s,i)=>{if(filt&&!isMine(s))return;const k=s.act+'|'+s.scene;if(k!==key){key=k;h+=`<h3 class="scene">${esc(s.scene||s.act)}<span>${esc(s.act)}</span></h3>`}
