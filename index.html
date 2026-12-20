@@ -119,8 +119,8 @@ body.viewer{padding-bottom:calc(30px + env(safe-area-inset-bottom))}
 .sheet p{color:var(--mute);margin:0 0 14px}
 .sheet .btn{width:100%;margin-bottom:8px;min-height:54px;font-size:17px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
-.myp{padding:0;overflow:hidden}.myhead{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;color:var(--ink);text-align:left;padding:12px 16px;min-height:52px}
-.myhead .stt{margin:0;flex:none}.mysum{flex:1;color:var(--mute);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}.mysum b{color:var(--ink)}.mysum em{font-style:normal;font-weight:800;color:var(--ice);margin-left:4px}
+.myp{padding:0;overflow:hidden;border-color:var(--ice)}.myhead{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 10px;width:100%;background:none;border:0;color:var(--ink);text-align:left;padding:12px 16px;min-height:52px}
+.myhead .stt{margin:0;flex:none}.mysum{grid-column:1/-1;color:var(--mute);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}.mysum b{color:var(--ink)}.mysum em{font-style:normal;font-weight:800;color:var(--ice);margin-left:4px}
 .chev{color:var(--mute);font-size:12px;flex:none}.mybody{padding:0 12px 12px}.myrow{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
 .mylh{font-size:13px;font-weight:700;color:var(--mute);margin:10px 0 6px}
 .mylist{display:grid;gap:6px;margin-bottom:14px}
@@ -320,7 +320,7 @@ function renderLive(){
   const el=$('#v-live'),ctl=$('#ctl');
   if(!sections.length||!shows[SID()]){ctl.hidden=true;el.innerHTML=picker()+((got.sched&&got.shows&&got.live)?`<div class="card"><h3>${!sections.length?'No running order yet':'No performance selected'}</h3><p class="muted">${canWrite?'Open Setup to choose which performance is running.':'Once the stage manager picks tonight’s performance, the schedule will appear here.'}</p></div>`:'<p class="muted">Loading the schedule…</p>');return}
   const c=compute(SID(),Date.now());
-  const hm=hasMine();let h=picker()+`<section class="status myp${myOpen?' open':''}" aria-label="My scenes"><button class="myhead" data-a="mytoggle" aria-expanded="${myOpen}"><span class="stt">★ My scenes</span><span id="mine" class="mysum"></span><span class="chev" aria-hidden="true">${myOpen?'▲':'▼'}</span></button>${myOpen?`<div class="mybody">${myBodyHtml()}</div>`:''}</section><section class="status" aria-label="Show Status"><h2 class="stt">Show Status</h2><div id="hero"></div></section><section class="status tl" aria-label="Show Timeline"><h2 class="stt">Show Timeline</h2>${tlNow(c)}${actBlocks(c)}`;
+  const hm=hasMine();let h=picker()+`<section class="status myp${myOpen?' open':''}" aria-label="My Scenes and Characters"><button class="myhead" data-a="mytoggle" aria-expanded="${myOpen}"><span class="stt">★ My Scenes &amp; Characters</span><span class="chev" aria-hidden="true">${myOpen?'▲':'▼'}</span><span id="mine" class="mysum"></span></button>${myOpen?`<div class="mybody">${myBodyHtml()}</div>`:''}</section><section class="status" aria-label="Show Status"><h2 class="stt">Show Status</h2><div id="hero"></div></section><section class="status tl" aria-label="Show Timeline"><h2 class="stt">Show Timeline</h2>${tlNow(c)}${actBlocks(c)}`;
   const acts=[];sections.forEach(s=>{const a=acts[acts.length-1];if(a&&a.n===s.act)a.w+=s.secs;else acts.push({n:s.act,w:s.secs})});
   h+=`<div class="tlfoot"><span><small id="tlS1"></small><b id="tlS2"></b></span><span class="r"><small id="tlE1"></small><b id="tlE2"></b></span></div></section>`;
   let key=null;const upNext=c.ended||c.autoEnded?-1:c.cur>=0?c.cur+1:!c.started?0:-1;
