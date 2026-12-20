@@ -324,7 +324,7 @@ function tick(){
   const hero=$('#hero');
   if(c.ended){const run=c.end-c.first;hero.className='hero';hero.innerHTML=`<p class="k">Show complete</p><p class="big">${fmt(run)}</p><p class="sub">Total running time · plan ${fmt(totalPlan())} · <b class="${run>totalPlan()?'over':'under'}">${esc(sgn(run-totalPlan()))}</b></p>`}
   else if(c.autoEnded){hero.className='hero';hero.innerHTML=`<p class="k">Show over by plan</p><p class="big">${clock(c.end)}</p><p class="sub">Planned final curtain${canWrite?'. Tap <b>End show</b> at the real final curtain to record it, or tap any section to restart the timers from there.':'.'}</p>`}
-  else if(!c.started){const p=planned(sh);hero.className='hero';hero.innerHTML=`<p class="k">Curtain up</p><p class="big">${p==null?'—':p-now>1000?fmtUp(p-now):'Waiting'}</p><p class="sub">${esc(sh.label||'')} · ${esc(dateLabel(sh))}<br>${p!=null&&p<=now?'Starts when the stage manager taps Curtain up. ':''}Opens with <b>${esc(sections[0].name)}</b> · runs about ${fmt(totalPlan())}</p>`}
+  else if(!c.started){const p=planned(sh),late=p!=null&&p<=now;hero.className='hero';hero.innerHTML=`<p class="k">${late?'Not started yet · starting any moment':'Curtain up in'}</p><p class="big">${p==null?'—':late?'+'+fmt(now-p):fmtUp(p-now)}</p><p class="sub">${late?`Planned curtain was ${clock(p)}, so it’s ${fmt(now-p)} past. Timers start when the stage manager taps <b>Curtain up</b>.<br>`:''}${esc(sh.label||'')} · ${esc(dateLabel(sh))}<br>Opens with <b>${esc(sections[0].name)}</b> · runs about ${fmt(totalPlan())}</p>`}
   else{const drift=c.end-(c.first+totalPlan()),e=$('#endline');if(e)e.textContent=`Show ends ≈ ${clock(c.end).toLowerCase()} · ${Math.abs(drift)<30000?'on plan':`${fmt(Math.abs(drift))} ${drift>0?'behind':'ahead of'} plan`}`}
   const mine=$('#mine')||{};
   if(!myRoles.length){mine.innerHTML=`<button class="mine plain" data-a="roles">★ Pick your characters to see when you’re on next</button>`}
@@ -447,6 +447,7 @@ addEventListener('hashchange',route);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){lock=null;tick()}});
 addEventListener('claude:export',e=>{if(!sections.length||!shows[SID()])return;const c=compute(SID(),Date.now());e.detail.setRows('#v-live',sections.map((s,i)=>({Act:s.act,Scene:s.scene,Section:s.name,Characters:(s.roles||[]).join(', '),Plan:lenStr(s.secs),Status:c.rows[i].state,Start:c.rows[i].start?clock(c.rows[i].start):''})))});
 setInterval(tick,1000);
+{let base=null;const ck=async()=>{try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const h=t.length+':'+t.slice(-400);if(base==null)base=h;else if(h!==base&&!$('#layer').innerHTML&&!(document.activeElement&&document.activeElement.matches('input,textarea')))location.reload()}catch(e){}};if(location.protocol.startsWith('http')){ck();setInterval(ck,60000)}}
 
 function setMsg(t){$('#msg').innerHTML=t?`<div class="note">${t}</div>`:''}
 async function boot(st){
