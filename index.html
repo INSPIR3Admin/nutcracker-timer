@@ -305,7 +305,7 @@ function tick(){
   $('#hClock').textContent=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
   if(view!=='live'||!shows[SID()]||!sections.length)return;
   const now=Date.now(),c=compute(SID(),now),sh=shows[SID()];
-  if(sig(c)!==lastSig){renderLive();return}
+  if(sig(c)!==lastSig){renderHeader();renderLive();return}
   const ck=t=>clock(t).toLowerCase(),L=(w,v)=>`<span class="lbl">${w}</span> ${v}`;
   c.rows.forEach((r,i)=>{const s=sections[i],cds=document.querySelectorAll(`[data-cd="${i}"]`),ats=document.querySelectorAll(`[data-at="${i}"]`);if(!cds.length)return;let a,b,soon=false;
     if(r.state==='now'){a=L('Elapsed',fmt(now-r.start));b=ck(r.start);const el=now-r.start,pl=s.secs*1000,left=pl-el;
