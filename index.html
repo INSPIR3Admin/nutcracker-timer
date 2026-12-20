@@ -121,7 +121,8 @@ body.viewer{padding-bottom:calc(30px + env(safe-area-inset-bottom))}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 .myp{padding:0;overflow:hidden;border-color:var(--ice)}.myhead{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 10px;width:100%;background:none;border:0;color:var(--ink);text-align:left;padding:12px 16px;min-height:52px}
 .myhead .stt{margin:0;flex:none}.mysum{grid-column:1/-1;color:var(--mute);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}.mysum b{color:var(--ink)}.mysum em{font-style:normal;font-weight:800;color:var(--ice);margin-left:4px}
-.chev{color:var(--mute);font-size:12px;flex:none}.mybody{padding:0 12px 12px}.myrow{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.chev{color:var(--mute);font-size:12px;flex:none}
+.shp{border-color:var(--line)}.shp .myhead{grid-template-columns:auto minmax(0,1fr) auto}.cursh{text-align:right;font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cursh .dot,.shlist .dot{color:#ff3b5c;font-weight:700}.shlist{display:grid;gap:6px}.shlist .st{color:var(--ice);font-weight:800}.mybody{padding:0 12px 12px}.myrow{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
 .mylh{font-size:13px;font-weight:700;color:var(--mute);margin:10px 0 6px}
 .mylist{display:grid;gap:6px;margin-bottom:14px}
 .mysec{display:flex;gap:12px;align-items:center;text-align:left;width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:52px;color:var(--ink)}
@@ -225,7 +226,7 @@ let db=null,canWrite=false,writeKnown=false,readOnlyHit=false;
 let sections=[],shows={},liveId=null,marks={},markSubs={};
 let pick=store.get('nut.pick',null);const SID=()=>(pick&&shows[pick])?pick:liveId;
 const got={sched:false,shows:false,live:false};
-let view='live',myRoles=store.get('nut.myRoles',[]),myAdd=store.get('nut.myAdd',[]),myDrop=store.get('nut.myDrop',[]),onlyMine=store.get('nut.onlyMine',false),myOpen=false,lastCur=null,busy=false,draft=null,armed=null,sdraft={},setupStale=false;
+let view='live',myRoles=store.get('nut.myRoles',[]),myAdd=store.get('nut.myAdd',[]),myDrop=store.get('nut.myDrop',[]),onlyMine=store.get('nut.onlyMine',false),myOpen=false,showOpen=false,lastCur=null,busy=false,draft=null,armed=null,sdraft={},setupStale=false;
 
 /* ---------- time helpers ---------- */
 function fmt(ms){let s=Math.max(0,Math.round(ms/1000));const h=Math.floor(s/3600);s-=h*3600;const m=Math.floor(s/60);s-=m*60;return h?`${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`:`${m}:${String(s).padStart(2,'0')}`}
@@ -302,7 +303,8 @@ function renderHeader(){
 function route(){let h=location.hash.slice(1);if(!['live','dashboard','setup'].includes(h))h='live';if(h==='setup'&&!canWrite&&got.live)h='live';view=h;lastCur=null;renderAll();}
 
 /* ---------- live view ---------- */
-function picker(){const ss=orderedShows();if(ss.length<2)return'';return`<div class="picker scroll" role="tablist" aria-label="Choose a performance">${ss.map(s=>{const on=s.id===SID();return`<button class="chip${on?' on':''}" role="tab" aria-selected="${on}" data-a="pick" data-s="${esc(s.id)}">${esc(s.short||s.label||s.id)}${s.id===liveId?' <span class="dot">● live</span>':''}</button>`}).join('')}</div>`}
+function picker(){const ss=orderedShows();if(ss.length<2)return'';const cur=shows[SID()],ci=SID();
+  return`<section class="status myp shp${showOpen?' open':''}" aria-label="Select Show"><button class="myhead" data-a="showtoggle" aria-expanded="${showOpen}"><span class="stt">Select Show</span><span class="cursh">${esc(cur?(cur.short||cur.label||ci):'None')}${ci===liveId?' <span class="dot">● live</span>':''}</span><span class="chev" aria-hidden="true">${showOpen?'▲':'▼'}</span></button>${showOpen?`<div class="mybody shlist">${ss.map(s=>{const on=s.id===ci;return`<button class="mysec${on?' on':''}" data-a="pick" data-s="${esc(s.id)}" aria-pressed="${on}"><span class="st">${on?'✓':''}</span><span><b>${esc(s.short||s.label||s.id)}${s.id===liveId?' <span class="dot">● live</span>':''}</b><small>${esc(dateLabel(s))}</small></span></button>`}).join('')}</div>`:''}</section>`}
 function rowHtml(i,c,upNext,main){const s=sections[i],tag=canWrite?'button':'div';
   const bub=c.rows[i].state==='now'?'<span class="bub live">● LIVE</span>':i===upNext?'<span class="bub next">UP NEXT</span>':'';
   return`<${tag} class="row ${c.rows[i].state}${isMine(s)?' me':''}${i===upNext?' upnext':''}" data-i="${i}"${main?` id="r${i}"`:''}><span class="nm"><b>${esc(s.name)}</b><span class="len">${lenStr(s.secs)} long</span><small>${esc((s.roles||[]).join(', '))}</small></span><span class="tm">${bub}<b data-cd="${i}"></b><small data-at="${i}"></small></span>${c.rows[i].state==='now'?`<span class="lbar"><span class="bar"><i data-bar="${i}"></i></span><span class="nums"><span><small>Elapsed</small><b data-el="${i}"></b></span><span class="r"><small>Remaining</small><b data-rm="${i}"></b></span></span></span>`:''}</${tag}>`}
@@ -467,7 +469,8 @@ document.addEventListener('click',async e=>{
     case'copylink':{const u=$('#shareurl');try{await navigator.clipboard.writeText(u.value);t.textContent='Copied ✓'}catch(err){u.focus();u.select();u.setSelectionRange(0,999);try{document.execCommand('copy');t.textContent='Copied ✓'}catch(e2){t.textContent='Link selected: copy it'}}break}
     case'sharesheet':{try{await navigator.share({title:'Nutcracker show timer',text:'Live Nutcracker show schedule',url:$('#shareurl').value})}catch(err){}break}
     case'lock':lockAdmin();break;
-    case'pick':{const s2=t.dataset.s;pick=s2===liveId?null:s2;store.set('nut.pick',pick);lastCur=null;renderAll();break}
+    case'showtoggle':showOpen=!showOpen;renderAll();break;
+    case'pick':{const s2=t.dataset.s;showOpen=false;pick=s2===liveId?null:s2;store.set('nut.pick',pick);lastCur=null;renderAll();break}
     case'roles':rolesSheet();break;
     case'role':{const r=t.dataset.r;myRoles=myRoles.includes(r)?myRoles.filter(x=>x!==r):[...myRoles,r];saveMine();refreshMySheet();break}
     case'mysec':{const id=t.dataset.id,s=sections.find(x=>x.id===id);if(!s)break;if(isMine(s)){if(myAdd.includes(id))myAdd=myAdd.filter(x=>x!==id);if(isMine(s))myDrop=[...myDrop,id]}else{myDrop=myDrop.filter(x=>x!==id);if(!isMine(s))myAdd=[...myAdd,id]}saveMine();refreshMySheet();break}
