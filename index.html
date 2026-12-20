@@ -83,6 +83,10 @@ main{max-width:900px;margin:0 auto;padding:14px max(14px,env(safe-area-inset-lef
 .stt{font:700 17px/1.2 Fraunces,Georgia,serif;color:var(--ink);margin:0 4px 10px}
 .status .hero{margin-bottom:0}
 .tl .acts{margin-bottom:8px}
+.sthead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.sthead .stt{margin-bottom:0}
+.undo{display:flex;flex-direction:column;align-items:flex-end;background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:5px 10px;font-weight:700;font-size:14px;line-height:1.15;max-width:60%;min-height:40px}.undo small{font-size:11px;font-weight:500;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.bigact{display:flex;flex-direction:column;align-items:center;width:100%;margin-top:10px;background:var(--red);color:#fff;border:0;border-radius:14px;font-weight:800;font-size:20px;min-height:62px;padding:8px 14px;line-height:1.15}.bigact small{font-size:13px;font-weight:600;opacity:.9}
+.row.lastnote.admin{opacity:1;justify-content:space-between}.row.lastnote .xbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:52px;padding:6px 14px;border-radius:12px;background:#e0213f;color:#fff;font-weight:800;font-size:17px;line-height:1.1;cursor:pointer}.row.lastnote .xbtn small{font-size:11px;font-weight:600;opacity:.85}
 .blocks{display:flex;gap:6px;margin:2px 0 12px}
 .blk{border:2px solid var(--line);border-radius:10px;padding:4px 6px;min-width:max-content;flex-basis:0;display:flex;flex-direction:column}
 .blk .strip{margin:0;height:20px;border-radius:5px}
@@ -301,7 +305,7 @@ function renderHeader(){
   const p=$('#hPill');if(sh&&sections.length){const c=compute(SID(),Date.now());p.textContent=c.ended||c.autoEnded?'Finished':c.started?'Live':'Not started';p.className='pill'+(c.started&&!c.ended&&!c.autoEnded?' on':'')}else p.textContent='';
   $('#t-setup').hidden=!canWrite;$('#t-admin').hidden=canWrite;
   for(const v of['live','dashboard','setup']){$('#t-'+v).className=view===v?'on':'';$('#v-'+v).hidden=view!==v}
-  document.body.classList.toggle('viewer',!canWrite);
+  document.body.classList.add('viewer');
 }
 function route(){let h=location.hash.slice(1);if(!['live','dashboard','setup'].includes(h))h='live';if(h==='setup'&&!canWrite&&got.live)h='live';view=h;lastCur=null;renderAll();}
 
@@ -311,6 +315,12 @@ function picker(){const ss=orderedShows();if(ss.length<2)return'';const cur=show
 function rowHtml(i,c,upNext,main){const s=sections[i],tag=canWrite?'button':'div';
   const bub=c.rows[i].state==='now'?'<span class="bub live">● LIVE</span>':i===upNext?'<span class="bub next">UP NEXT</span>':'';
   return`<${tag} class="row ${c.rows[i].state}${isMine(s)?' me':''}${i===upNext?' upnext':''}${!main&&i===upNext&&c.rows[i].state!=='now'?' hasbar':''}" data-i="${i}"${main?` id="r${i}"`:''}><span class="nm"><b>${esc(s.name)}</b><span class="len">${lenStr(s.secs)} long</span><small>${esc((s.roles||[]).join(', '))}</small></span><span class="tm">${bub}<b data-cd="${i}"></b><small data-at="${i}"></small></span>${c.rows[i].state==='now'?`<span class="lbar"><span class="bar"><i data-bar="${i}"></i></span><span class="nums"><span><small>Elapsed</small><b data-el="${i}"></b></span>${!main&&canWrite?(c.held?`<span class="xbtn on" role="button" tabindex="0" data-a="release">Extended<small>tap to release</small></span>`:`<span class="xbtn" role="button" tabindex="0" data-a="hold">Extend<small>Running Long</small></span>`):''}<span class="r"><small>Remaining</small><b data-rm="${i}"></b></span></span></span>`:!main&&i===upNext?`<span class="lbar"><span class="bar"><i style="width:0"></i></span><span class="nums"><span><small>Elapsed</small><b>0:00</b></span>${canWrite?`<span class="xbtn go2" role="button" tabindex="0" data-a="start" data-i="${i}">Start<small>This Section</small></span>`:''}<span class="r"><small>Remaining</small><b>${lenStr(s.secs)}</b></span></span></span>`:''}</${tag}>`}
+function undoBtn(){if(!canWrite)return'';const m=marks[SID()]||{};let k=null;for(const x in m)if(k==null||m[x]>m[k])k=x;if(k==null)return'';
+  const sec=sections.find(s=>s.id===k),what=k==='_hold'?'Extend':k==='_end'?'End show':sec?'Start of '+sec.name:'last tap';
+  return`<button class="undo" data-a="undo" title="Undo ${esc(what)}">↶ Undo<small>${esc(what)}</small></button>`}
+function adminAct(c){if(!canWrite||c.ended)return'';
+  if(!c.started)return`<button class="bigact" data-a="next" data-i="0">Curtain up<small>Start ${esc(sections[0].name)}</small></button>`;
+  if(c.autoEnded)return`<button class="bigact" data-a="end">End show<small>Tap at the real final curtain</small></button>`;return''}
 function actBlocks(c){const g=[];sections.forEach((s,i)=>{const l=g[g.length-1];if(l&&l.n===s.act){l.w+=s.secs||1;l.ix.push(i)}else g.push({n:s.act,w:s.secs||1,ix:[i]})});
   const nm=n=>String(n||'').replace(/\b1\b/,'One').replace(/\b2\b/,'Two').replace(/\b3\b/,'Three');
   return`<div class="blocks" aria-hidden="true">${g.map(b=>{const live=b.ix.some(i=>c.rows[i].state==='now');return`<div class="blk${live?' live':''}" style="flex:${b.w}"><div class="strip">${b.ix.map(i=>`<i class="${c.rows[i].state}${isMine(sections[i])?' me':''}" style="flex:${sections[i].secs||1}"></i>`).join('')}</div><span>${esc(nm(b.n))}</span></div>`}).join('')}</div>`}
@@ -325,15 +335,15 @@ function renderLive(){
   const el=$('#v-live'),ctl=$('#ctl');
   if(!sections.length||!shows[SID()]){ctl.hidden=true;el.innerHTML=picker()+((got.sched&&got.shows&&got.live)?`<div class="card"><h3>${!sections.length?'No running order yet':'No performance selected'}</h3><p class="muted">${canWrite?'Open Setup to choose which performance is running.':'Once the stage manager picks tonight’s performance, the schedule will appear here.'}</p></div>`:'<p class="muted">Loading the schedule…</p>');return}
   const c=compute(SID(),Date.now());
-  const hm=hasMine();let h=picker()+`<section class="status myp${myOpen?' open':''}" aria-label="My Scenes and Characters"><button class="myhead" data-a="mytoggle" aria-expanded="${myOpen}"><span class="stt">Select My Scenes &amp; Characters</span><span class="chev" aria-hidden="true">${myOpen?'▲':'▼'}</span><span id="mine" class="mysum"></span></button>${myOpen?`<div class="mybody">${myBodyHtml()}</div>`:''}</section><section class="status" aria-label="Show Status"><h2 class="stt">Show Status</h2><div id="hero"></div></section><section class="status tl" aria-label="Show Timeline"><h2 class="stt">Show Timeline</h2>${tlNow(c)}${actBlocks(c)}`;
+  const hm=hasMine();let h=picker()+`<section class="status myp${myOpen?' open':''}" aria-label="My Scenes and Characters"><button class="myhead" data-a="mytoggle" aria-expanded="${myOpen}"><span class="stt">Select My Scenes &amp; Characters</span><span class="chev" aria-hidden="true">${myOpen?'▲':'▼'}</span><span id="mine" class="mysum"></span></button>${myOpen?`<div class="mybody">${myBodyHtml()}</div>`:''}</section><section class="status" aria-label="Show Status"><div class="sthead"><h2 class="stt">Show Status</h2>${undoBtn()}</div><div id="hero"></div>${adminAct(c)}</section><section class="status tl" aria-label="Show Timeline"><h2 class="stt">Show Timeline</h2>${tlNow(c)}${actBlocks(c)}`;
   const acts=[];sections.forEach(s=>{const a=acts[acts.length-1];if(a&&a.n===s.act)a.w+=s.secs;else acts.push({n:s.act,w:s.secs})});
   h+=`<div class="tlfoot"><span><small id="tlS1"></small><b id="tlS2"></b></span><span class="r"><small id="tlE1"></small><b id="tlE2"></b></span></div></section>`;
   let key=null;const upNext=c.ended||c.autoEnded?-1:c.cur>=0?c.cur+1:!c.started?0:-1;
-  if(c.cur>=0){const top=rowHtml(c.cur,c,upNext,false)+(upNext>=0&&upNext<sections.length?rowHtml(upNext,c,upNext,false):`<div class="row lastnote"><span class="nm"><b>Final curtain next</b></span></div>`);h=h.replace('<div id="hero"></div>',`<div id="hero" class="top2">${top}<p class="endline" id="endline"></p></div>`)}
+  if(c.cur>=0){const top=rowHtml(c.cur,c,upNext,false)+(upNext>=0&&upNext<sections.length?rowHtml(upNext,c,upNext,false):`<div class="row lastnote${canWrite?' admin':''}"><span class="nm"><b>Final curtain next</b></span>${canWrite?`<span class="xbtn go2" role="button" tabindex="0" data-a="end">End show<small>Final curtain</small></span>`:''}</div>`);h=h.replace('<div id="hero"></div>',`<div id="hero" class="top2">${top}<p class="endline" id="endline"></p></div>`)}
   const filt=onlyMine&&hm;sections.forEach((s,i)=>{if(filt&&!isMine(s))return;const k=s.act+'|'+s.scene;if(k!==key){key=k;h+=`<h3 class="scene">${esc(s.scene||s.act)}<span>${esc(s.act)}</span></h3>`}
     h+=rowHtml(i,c,upNext,true)});
   el.innerHTML=h;placeTl();
-  if(canWrite){
+  if(false){
     ctl.hidden=false;const n=sections.length,k=c.cur;let main='';
     const go=(i,label,sub)=>`<button class="go" id="goBtn" data-a="next" data-i="${i}">${label}<small>${sub}</small></button>`;
     if(c.ended)main=`<button class="go" disabled>Show complete</button>`;
