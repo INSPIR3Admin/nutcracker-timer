@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nutcracker show timer</title>
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Nutcracker">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;
+--bg:light-dark(#fbf7f3,#120a0d);--card:light-dark(#fff,#1d1216);--ink:light-dark(#1d1013,#f7eef0);--mute:light-dark(#6e5c61,#b9a5aa);
+--line:light-dark(#eadfdb,#33232a);--red:light-dark(#9b1128,#b8183a);--redsoft:light-dark(#f7e3e6,#3a141d);
+--ice:light-dark(#156fa6,#7cc8f2);--icesoft:light-dark(#e3f1fa,#11293a);--over:light-dark(#c2410c,#ff8f57);--done:light-dark(#b9aeb0,#4a3a40)}
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums;padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--ice);outline-offset:2px}
+.scroll{overflow-x:auto}
+header{background:var(--red);color:#fff;padding:calc(10px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));position:sticky;top:0;z-index:5}
+.top{display:flex;align-items:center;gap:10px;max-width:900px;margin:0 auto}
+.top .av{flex:none;width:34px;height:34px;border-radius:50%;box-shadow:0 0 0 2px #ffffff55}
+.top h1{font:700 22px/1.05 Fraunces,Georgia,serif;margin:0}
+.top .show{font-size:14px;opacity:.9;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .clock{font-weight:700;font-size:18px}
+.pill{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:#ffffff26;white-space:nowrap}
+.pill.on{background:#fff;color:var(--red)}
+nav{display:flex;gap:4px;max-width:900px;margin:8px auto 0}
+nav a{flex:1;text-align:center;color:#fff;text-decoration:none;font-weight:600;font-size:15px;padding:10px 4px 11px;border-bottom:3px solid transparent;opacity:.8;min-height:44px}
+nav a.on{border-color:#fff;opacity:1}
+nav button{flex:0 0 auto;background:none;border:0;color:#fff;font:600 14px Inter,sans-serif;opacity:.65;padding:10px 10px 11px;min-height:44px;border-bottom:3px solid transparent}
+main{max-width:900px;margin:0 auto;padding:14px max(14px,env(safe-area-inset-left))}
+.note{background:var(--icesoft);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.hero{border-radius:18px;padding:18px;margin-bottom:12px;background:var(--card);border:1px solid var(--line)}
+.hero.now{background:var(--red);color:#fff;border:0}
+.hero .k{margin:0;font-size:14px;font-weight:600;opacity:.85}
+.hero h2{font:700 clamp(30px,9vw,48px)/1.05 Fraunces,Georgia,serif;margin:4px 0 6px}
+.hero .who{margin:0 0 12px;font-size:15px;opacity:.9}
+.big{font-weight:800;font-size:clamp(48px,16vw,84px);line-height:1;margin:6px 0}
+.bar{height:12px;border-radius:9px;background:#ffffff33;overflow:hidden}
+.bar i{display:block;height:100%;background:#fff;border-radius:9px}
+.bar.over i{background:#ffc49e}
+.nums{display:flex;justify-content:space-between;gap:10px;margin-top:8px;font-size:15px}
+.nums b{font-size:26px;font-weight:800;display:block}
+.nums .r{text-align:right}
+.next{margin-top:14px;padding-top:12px;border-top:1px solid #ffffff40;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.next span{opacity:.85;font-size:14px}.next b{font-size:19px;flex:1}.next em{font-style:normal;font-weight:800;font-size:24px}
+.sub{font-size:14px;opacity:.9;margin-top:8px}
+.mine{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--icesoft);border:2px solid var(--ice);border-radius:16px;padding:12px 14px;margin-bottom:12px;min-height:56px}
+.mine .t{flex:1}.mine small{display:block;color:var(--mute);font-size:13px}.mine b{font-size:17px}
+.mine em{font-style:normal;font-weight:800;font-size:24px;color:var(--ice)}
+.mine.plain{border-style:dashed;background:none;font-weight:600;color:var(--ice)}
+.strip{display:flex;gap:2px;height:22px;border-radius:7px;overflow:hidden;margin:4px 0 4px}
+.strip i{background:var(--line);position:relative}
+.strip i.done,.strip i.past{background:var(--done)}.strip i.skipped{background:repeating-linear-gradient(45deg,var(--line) 0 3px,transparent 3px 6px)}
+.strip i.now{background:var(--red)}.strip i.me{box-shadow:inset 0 -6px 0 var(--ice)}
+.acts{display:flex;font-size:12px;color:var(--mute);margin-bottom:14px;gap:2px}
+.acts span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.scene{font:600 17px/1.2 Fraunces,Georgia,serif;margin:18px 2px 6px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.scene span{font:500 12px Inter,sans-serif;color:var(--mute);white-space:nowrap}
+.row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 14px;margin:0 0 6px;min-height:58px}
+.row .nm{flex:1}.row .nm b{display:block;font-size:17px;font-weight:700}
+.row .nm small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.row small{display:block;color:var(--mute);font-size:13px;line-height:1.3}
+.row .len{display:inline-block;font-size:13px;font-weight:700;padding:1px 8px;border-radius:99px;background:var(--redsoft);color:#ffb3c0;margin:2px 0 3px}.row.now .len{background:#ffffff30;color:#fff}
+.row .tm{text-align:right;white-space:nowrap}.row .tm b{font-size:22px;font-weight:800;display:block}.row .tm small{font-size:15px;font-weight:600}.tm .lbl{font-size:13px;font-weight:600;opacity:.8}
+.row.done,.row.skipped,.row.past{opacity:.55;background:none}.row.done .tm b,.row.skipped .tm b,.row.past .tm b{font-size:16px;font-weight:600}
+.row.now{background:var(--red);color:#fff;border-color:var(--red)}.row.now small{color:#fff;opacity:.85}
+.row.me{border-left:6px solid var(--ice)}.row.me .nm b::after{content:"  ★ you";color:var(--ice);font-size:13px}
+.row.now.me .nm b::after{color:#fff}
+.row.soon .tm b{color:var(--over)}
+.row.now{flex-wrap:wrap}.lbar{display:block;flex:1 0 100%;margin-top:4px}.lbar .bar{display:block}.lbar .nums{margin-top:6px}.lbar .nums small{display:block;color:#fff;opacity:.85;font-size:13px;font-weight:600}.lbar .nums b{font-size:24px}
+.status{border:2px solid var(--line);border-radius:24px;padding:12px 12px 10px;margin-bottom:14px;background:light-dark(#fff,#1a0f13)}
+.stt{font:700 17px/1.2 Fraunces,Georgia,serif;color:var(--ink);margin:0 4px 10px}
+.status .hero{margin-bottom:0}
+.tl .acts{margin-bottom:8px}
+.tlfoot{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:8px}
+.tlfoot small{display:block;font-size:13px;font-weight:600;color:var(--mute)}.tlfoot b{font-size:22px;font-weight:800}.tlfoot .r{text-align:right}
+.top2{margin-bottom:0}.top2 .row{margin-bottom:8px}.endline{margin:2px 2px 0;color:var(--mute);font-size:14px;text-align:right}.row.lastnote{opacity:.7}
+.bub{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.04em;padding:3px 10px;border-radius:99px;margin-bottom:3px;line-height:1.3}
+.bub.live{background:#fff;color:var(--red);box-shadow:0 0 0 2px #6e0a1e}
+.row.now{box-shadow:0 0 0 3px #6e0a1e}
+.bub.next{background:var(--ice);color:var(--bg)}
+.row.upnext{border:2px solid var(--ice)}.row.upnext.me{border-left-width:6px}
+.ctl{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border-top:1px solid var(--line);padding:10px max(14px,env(safe-area-inset-left)) calc(10px + env(safe-area-inset-bottom))}
+.ctl div{max-width:900px;margin:0 auto;display:flex;gap:8px}
+.go{flex:1;background:var(--red);color:#fff;border:0;border-radius:14px;font-weight:800;font-size:19px;min-height:62px;padding:8px 14px;line-height:1.15}
+.go small{display:block;font-weight:500;font-size:13px;opacity:.85}
+.go:disabled{opacity:.5}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:14px;font-weight:600;min-height:62px;padding:8px 14px}
+.btn{background:var(--red);color:#fff;border:0;border-radius:11px;font-weight:700;padding:10px 16px;min-height:44px}
+.btn.alt{background:none;color:var(--ink);border:1px solid var(--line)}
+.btn.warn{background:none;color:var(--over);border:1px solid var(--over)}
+.btn:disabled{opacity:.5}
+.jump{position:fixed;right:16px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:6;background:var(--ink);color:var(--bg);border:0;border-radius:99px;padding:10px 16px;font-weight:700;min-height:44px;display:none}
+.viewer .jump{bottom:calc(20px + env(safe-area-inset-bottom))}
+body.viewer{padding-bottom:calc(30px + env(safe-area-inset-bottom))}
+.veil{position:fixed;inset:0;background:#0008;z-index:9;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:85vh;overflow:auto}
+.sheet h3{font:700 24px/1.1 Fraunces,Georgia,serif;margin:0 0 6px}
+.sheet p{color:var(--mute);margin:0 0 14px}
+.sheet .btn{width:100%;margin-bottom:8px;min-height:54px;font-size:17px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:9px 14px;font-weight:600;font-size:15px;min-height:44px}
+.picker{display:flex;gap:8px;margin-bottom:12px;padding-bottom:2px}.picker .chip{flex:none;white-space:nowrap}.dot{font-size:12px;opacity:.85}
+.chip.on{background:var(--ice);border-color:var(--ice);color:var(--bg)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+h2.h{font:700 26px/1.1 Fraunces,Georgia,serif;margin:6px 0 12px}
+.card h3{margin:0 0 8px;font-size:18px}
+label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin-bottom:4px}
+input,textarea{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;width:100%;min-height:44px}
+textarea{font:13px/1.5 ui-monospace,Menlo,monospace;min-height:340px}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;text-align:left;line-height:22px}
+input::-webkit-date-and-time-value{text-align:left}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin-bottom:10px}
+.row2{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--redsoft);color:#ffb3c0}
+.badge.ice{background:var(--icesoft);color:var(--ice)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.kpi .l{font-weight:700}.kpi .d{font-size:13px;color:var(--mute)}
+.kpi .v{font-size:34px;font-weight:800;line-height:1.1;margin:6px 0 2px}
+.kpi .acts2{font-size:13px;color:var(--mute);margin-top:8px;display:grid;gap:2px}
+.over{color:var(--over)}.under{color:var(--ice)}
+.div{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 4.2em;gap:8px;align-items:center;font-size:14px;padding:3px 0}
+.div .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.div .tr{position:relative;height:16px;background:linear-gradient(var(--line),var(--line)) center/1px 100% no-repeat}
+.div .tr i{position:absolute;top:2px;bottom:2px;border-radius:3px}
+.div .v{text-align:right;font-weight:700}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal;min-width:9em}
+th{font-size:12px;color:var(--mute);font-weight:700}
+tr.act td{font-weight:700;background:var(--redsoft)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(100px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:10;font-weight:600;max-width:90vw}
+.muted{color:var(--mute);font-size:14px}
+@media(prefers-reduced-motion:no-preference){.row,.strip i{transition:background .3s}.bub.live{animation:pillpulse 1.6s ease-in-out infinite}.row.now{animation:rowpulse 1.6s ease-in-out infinite}}
+@keyframes pillpulse{50%{box-shadow:0 0 0 3px #ff3b5c}}
+@keyframes rowpulse{50%{box-shadow:0 0 0 4px #ff3b5c}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><img class="av" src="icon.svg" alt="" width="34" height="34"><h1>Nutcracker</h1><span class="show" id="hShow">Loading…</span><span class="pill" id="hPill"></span><span class="clock" id="hClock"></span></div>
+  <nav><a href="#live" id="t-live">Live</a><a href="#dashboard" id="t-dashboard">Dashboard</a><a href="#setup" id="t-setup">Setup</a><button type="button" id="t-admin" data-a="admin">Admin</button></nav>
+</header>
+<main>
+  <div id="msg"></div>
+  <section id="v-live"></section>
+  <section id="v-dashboard" hidden></section>
+  <section id="v-setup" hidden></section>
+</main>
+<button class="jump" id="jump">Jump to now ↓</button>
+<div class="ctl" id="ctl" hidden><div id="ctlIn"></div></div>
+<div id="layer"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- live data: Supabase (polls a change counter, then reloads the few docs) ---------- */
+const SB_URL='https://gcwkaeosirswcvzoifui.supabase.co',SB_KEY='sb_publishable_UhBthwdYzsSrpTI4NmQZRA_sqw4160e';
+const SBH={apikey:SB_KEY,'Content-Type':'application/json'};
+async function sb(path,opt={}){const r=await fetch(SB_URL+'/rest/v1/'+path,{...opt,headers:{...SBH,...(opt.headers||{})},cache:'no-store'});const tx=await r.text();let j=null;try{j=tx?JSON.parse(tx):null}catch(e){}
+  if(!r.ok){const e=new Error((j&&j.message)||('HTTP '+r.status));e.code=(j&&j.code==='28000')||/passcode/i.test(e.message)?'perm':'unavailable';throw e}return j}
+const rpc=(fn,args)=>sb('rpc/'+fn,{method:'POST',body:JSON.stringify(args)});
+let adminPin=store.get('nut.pin',null);
+function makeDb(){
+  const cache=new Map(),subs=[];let loaded=false,rev=null,timer=null,errs=0,fails=0;
+  const parent=p=>p.slice(0,p.lastIndexOf('/')),leaf=p=>p.slice(p.lastIndexOf('/')+1);
+  const docSnap=p=>({exists:cache.has(p),data:()=>cache.get(p),metadata:{fromCache:!loaded}});
+  const collSnap=c=>{const docs=[];for(const[p,d]of cache)if(parent(p)===c)docs.push({id:leaf(p),data:()=>d});return{docs,metadata:{fromCache:!loaded}}};
+  const key=s=>s.doc?'d:'+s.doc+':'+JSON.stringify(cache.get(s.doc)??null):'c:'+s.coll+':'+JSON.stringify(collSnap(s.coll).docs.map(d=>[d.id,d.data()]));
+  function notify(force){for(const s of subs.slice()){const k=key(s);if(!force&&k===s.k)continue;s.k=k;try{s.fn(s.doc?docSnap(s.doc):collSnap(s.coll))}catch(e){console.error(e)}}}
+  async function full(){const rows=await sb('nc_docs?select=path,data');cache.clear();rows.forEach(r=>cache.set(r.path,r.data));const f=!loaded;loaded=true;notify(f)}
+  async function poll(){try{const m=await sb('nc_meta?select=rev&id=eq.1');const r=m&&m[0]?m[0].rev:0;if(r!==rev||!loaded){rev=r;await full()}fails=0;setMsg('')}
+    catch(e){if(++fails===4)setMsg('Can’t reach the live schedule right now. Check your connection; this page keeps trying and will update by itself.')}
+    clearTimeout(timer);timer=setTimeout(poll,document.hidden?10000:1500)}
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
+  addEventListener('online',()=>poll());
+  poll();
+  const local=(p,d)=>{if(d===undefined)cache.delete(p);else cache.set(p,d);notify(false)};
+  const doc=p=>({
+    onSnapshot(fn){const s={doc:p,fn};subs.push(s);if(loaded){s.k=key(s);fn(docSnap(p))}return()=>subs.splice(subs.indexOf(s),1)},
+    async set(d){await rpc('nc_set',{p_pin:adminPin,p_path:p,p_data:d,p_merge:false});local(p,d)},
+    async update(d){await rpc('nc_set',{p_pin:adminPin,p_path:p,p_data:d,p_merge:true});local(p,{...(cache.get(p)||{}),...d})},
+    async delete(){await rpc('nc_del',{p_pin:adminPin,p_path:p});local(p,undefined)}});
+  const collection=c=>({onSnapshot(fn){const s={coll:c,fn};subs.push(s);if(loaded){s.k=key(s);fn(collSnap(c))}return()=>subs.splice(subs.indexOf(s),1)}});
+  return{doc,collection,refresh:poll};
+}
+function adminSheet(bad){sheet(`<h3>Stage manager sign-in</h3><p>Enter the admin passcode to tap section starts, end the show and use Setup on this phone. Everyone else can just watch.</p><form id="pinform"><label for="pin">Admin passcode</label><input id="pin" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" style="margin-bottom:12px">${bad?'<p class="over" style="margin:0 0 10px;font-weight:700">That passcode didn’t work. Try again.</p>':''}<button class="btn" type="submit">Unlock</button></form><button class="btn alt" data-a="close">Cancel</button>`);setTimeout(()=>{const p=$('#pin');if(p)p.focus()},50)}
+async function tryPin(pin){let ok=false;try{ok=await rpc('nc_check',{p_pin:pin})===true}catch(e){toast('Couldn’t check the passcode. '+e.message);return}
+  if(!ok){adminSheet(true);return}adminPin=pin;store.set('nut.pin',pin);canWrite=true;closeSheet();renderAll();toast('Unlocked. You can run the timer on this phone.')}
+function lockAdmin(){adminPin=null;store.set('nut.pin',null);canWrite=false;if(view==='setup')location.hash='#live';renderAll();toast('Locked. This phone is view-only now.')}
+document.addEventListener('submit',e=>{if(e.target.id==='pinform'){e.preventDefault();tryPin($('#pin').value)}});
+
+let db=null,canWrite=false,writeKnown=false,readOnlyHit=false;
+let sections=[],shows={},liveId=null,marks={},markSubs={};
+let pick=store.get('nut.pick',null);const SID=()=>(pick&&shows[pick])?pick:liveId;
+const got={sched:false,shows:false,live:false};
+let view='live',myRoles=[],lastCur=null,busy=false,draft=null,armed=null,sdraft={},setupStale=false;
+
+/* ---------- time helpers ---------- */
+function fmt(ms){let s=Math.max(0,Math.round(ms/1000));const h=Math.floor(s/3600);s-=h*3600;const m=Math.floor(s/60);s-=m*60;return h?`${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`:`${m}:${String(s).padStart(2,'0')}`}
+function fmtUp(ms){return fmt(Math.ceil(Math.max(0,ms)/1000)*1000)}
+function sgn(ms){if(ms==null)return'';const a=Math.abs(ms);if(a<1000)return'on plan';return(ms>0?'+':'−')+fmt(a)}
+function clock(t){return new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}
+function planned(sh){if(!sh||!sh.date||!sh.time)return null;const[y,m,d]=sh.date.split('-').map(Number),[h,mi]=sh.time.split(':').map(Number);if(!y||isNaN(h))return null;return new Date(y,m-1,d,h,mi||0).getTime()}
+function dateLabel(sh){const p=planned(sh);return p?new Date(p).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'Date and time not set'}
+function parseLen(s){s=String(s||'').trim();if(!s)return 0;const p=s.split(':').map(Number);if(p.some(isNaN))return 0;return p.reduce((a,b)=>a*60+b,0)}
+function lenStr(sec){const m=Math.floor(sec/60),s=sec%60;return`${m}:${String(s).padStart(2,'0')}`}
+const totalPlan=()=>sections.reduce((a,s)=>a+(s.secs||0),0)*1000;
+const orderedShows=()=>Object.entries(shows).map(([id,d])=>({id,...d})).sort((a,b)=>(a.order||0)-(b.order||0));
+const isMine=s=>myRoles.length&&(s.roles||[]).some(r=>myRoles.includes(r));
+
+/* ---------- the model: actual starts + predictions ---------- */
+function compute(sid,now){
+  /* Runs the show by plan from its curtain time. A Start tap on any section re-anchors
+     everything after it; with no further taps, later sections follow their planned lengths. */
+  const m=marks[sid]||{},n=sections.length,ended=m._end!=null,p=planned(shows[sid]);
+  let last=-1;sections.forEach((s,i)=>{if(m[s.id]!=null)last=i});
+  const rows=sections.map(()=>({start:null,state:'future',dur:null,rec:false}));
+  for(let i=0;i<=last;i++){const t=m[sections[i].id];if(t!=null){rows[i].start=t;rows[i].state='done';rows[i].rec=true}else rows[i].state='past'}
+  for(let i=0;i<=last;i++){if(!rows[i].rec)continue;let nx=null;if(i<last){if(rows[i+1].rec)nx=rows[i+1].start}else if(ended&&i===n-1)nx=m._end;rows[i].dur=nx!=null?nx-rows[i].start:null}
+  const aI=last>=0?last:0,aT=last>=0?rows[last].start:p;let t=aT;
+  if(aT!=null)for(let i=aI;i<n;i++){
+    if(!(i===last&&rows[i].rec))rows[i].start=t;const end=t+sections[i].secs*1000;
+    if(i>last)rows[i].state=ended?'skipped':end<=now?'past':t<=now?'now':'future';
+    else if(i===last&&!ended&&end>now)rows[i].state='now';
+    t=end}
+  else for(let i=last+1;i<n;i++)if(ended)rows[i].state='skipped';
+  const cur=rows.findIndex(r=>r.state==='now');
+  const started=last>=0||(aT!=null&&aT<=now);
+  const autoEnded=!ended&&started&&cur<0;
+  let first=rows[0].start;if(first==null&&last>=0){const fr=rows.find(r=>r.rec).start;first=p!=null&&p<fr?p:fr}
+  return{rows,last,cur,ended,autoEnded,started,recorded:last>=0||ended,end:ended?m._end:t,first};
+}
+const sig=c=>c.rows.map(r=>r.state+(r.rec?1:0)).join()+c.ended+c.autoEnded;
+let lastSig='';
+
+/* ---------- writes ---------- */
+function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.append(e);setTimeout(()=>e.remove(),3200)}
+async function write(fn){
+  try{await fn()}catch(e){
+    if(e&&e.code==='unavailable'){await new Promise(r=>setTimeout(r,400+Math.random()*600));try{await fn();return true}catch(e2){e=e2}}
+    if(e&&e.code==='perm'){adminPin=null;store.set('nut.pin',null);canWrite=false;renderAll();toast('The admin passcode changed or is wrong. Unlock again to update the timer.');return false}
+    toast('Couldn’t save. '+(e&&e.message?e.message:'Try again.'));return false}
+  return true}
+const markRef=(sid,id)=>db.doc(`shows/${sid}/marks/${id}`);
+async function startSection(i){const sid=SID();await write(()=>markRef(sid,sections[i].id).set({t:Date.now()}))}
+async function endShow(){const sid=SID();await write(()=>markRef(sid,'_end').set({t:Date.now()}))}
+async function undoLast(){const sid=SID(),m=marks[sid]||{};let k=null;for(const x in m)if(k==null||m[x]>m[k])k=x;if(k)await write(()=>markRef(sid,k).delete())}
+async function backTo(i){const sid=SID(),m=marks[sid]||{};const keep=new Set(sections.slice(0,i+1).map(s=>s.id));for(const k of Object.keys(m))if(!keep.has(k)){const ok=await write(()=>markRef(sid,k).delete());if(!ok)return}}
+async function nudge(i,ms){const sid=SID(),id=sections[i].id,t=(marks[sid]||{})[id];if(t==null)return;let prev=0;for(let j=0;j<i;j++){const p=(marks[sid]||{})[sections[j].id];if(p!=null)prev=Math.max(prev,p)}const nt=Math.min(Date.now(),Math.max(prev+1000,t+ms));await write(()=>markRef(sid,id).set({t:nt}))}
+async function act(btn,fn){if(busy)return;busy=true;if(btn)btn.disabled=true;keepAwake();try{await fn()}finally{busy=false;if(btn&&btn.isConnected)btn.disabled=false}}
+let lock=null;async function keepAwake(){try{if(!lock&&navigator.wakeLock){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>lock=null)}}catch(e){}}
+
+/* ---------- header + tabs ---------- */
+function renderHeader(){
+  const sh=shows[SID()];$('#hShow').textContent=sh?(sh.short||sh.label||'Show')+(SID()!==liveId&&liveId?' (not the live show)':''):(got.live?'No show selected':'Loading…');
+  const p=$('#hPill');if(sh&&sections.length){const c=compute(SID(),Date.now());p.textContent=c.ended||c.autoEnded?'Finished':c.started?'Live':'Not started';p.className='pill'+(c.started&&!c.ended&&!c.autoEnded?' on':'')}else p.textContent='';
+  $('#t-setup').hidden=!canWrite;$('#t-admin').hidden=canWrite;
+  for(const v of['live','dashboard','setup']){$('#t-'+v).className=view===v?'on':'';$('#v-'+v).hidden=view!==v}
+  document.body.classList.toggle('viewer',!canWrite);
+}
+function route(){let h=location.hash.slice(1);if(!['live','dashboard','setup'].includes(h))h='live';if(h==='setup'&&!canWrite&&got.live)h='live';view=h;lastCur=null;renderAll();}
+
+/* ---------- live view ---------- */
+function picker(){const ss=orderedShows();if(ss.length<2)return'';return`<div class="picker scroll" role="tablist" aria-label="Choose a performance">${ss.map(s=>{const on=s.id===SID();return`<button class="chip${on?' on':''}" role="tab" aria-selected="${on}" data-a="pick" data-s="${esc(s.id)}">${esc(s.short||s.label||s.id)}${s.id===liveId?' <span class="dot">● live</span>':''}</button>`}).join('')}</div>`}
+function rowHtml(i,c,upNext,main){const s=sections[i],tag=canWrite?'button':'div';
+  const bub=c.rows[i].state==='now'?'<span class="bub live">● LIVE</span>':i===upNext?'<span class="bub next">UP NEXT</span>':'';
+  return`<${tag} class="row ${c.rows[i].state}${isMine(s)?' me':''}${i===upNext?' upnext':''}" data-i="${i}"${main?` id="r${i}"`:''}><span class="nm"><b>${esc(s.name)}</b><span class="len">${lenStr(s.secs)} long</span><small>${esc((s.roles||[]).join(', '))}</small></span><span class="tm">${bub}<b data-cd="${i}"></b><small data-at="${i}"></small></span>${c.rows[i].state==='now'?`<span class="lbar"><span class="bar"><i data-bar="${i}"></i></span><span class="nums"><span><small>Elapsed</small><b data-el="${i}"></b></span><span class="r"><small>Remaining</small><b data-rm="${i}"></b></span></span></span>`:''}</${tag}>`}
+function renderLive(){
+  const el=$('#v-live'),ctl=$('#ctl');
+  if(!sections.length||!shows[SID()]){ctl.hidden=true;el.innerHTML=picker()+((got.sched&&got.shows&&got.live)?`<div class="card"><h3>${!sections.length?'No running order yet':'No performance selected'}</h3><p class="muted">${canWrite?'Open Setup to choose which performance is running.':'Once the stage manager picks tonight’s performance, the schedule will appear here.'}</p></div>`:'<p class="muted">Loading the schedule…</p>');return}
+  const c=compute(SID(),Date.now());
+  let h=picker()+`<section class="status" aria-label="Show Status"><h2 class="stt">Show Status</h2><div id="hero"></div></section><section class="status tl" aria-label="Show Timeline"><h2 class="stt">Show Timeline</h2><div class="strip" aria-hidden="true">${sections.map((s,i)=>`<i class="${c.rows[i].state}${isMine(s)?' me':''}" style="flex:${s.secs||1}"></i>`).join('')}</div>`;
+  const acts=[];sections.forEach(s=>{const a=acts[acts.length-1];if(a&&a.n===s.act)a.w+=s.secs;else acts.push({n:s.act,w:s.secs})});
+  h+=`<div class="acts">${acts.map(a=>`<span style="flex:${a.w||1}">${esc(a.n)}</span>`).join('')}</div><div class="tlfoot"><span><small id="tlS1"></small><b id="tlS2"></b></span><span class="r"><small id="tlE1"></small><b id="tlE2"></b></span></div></section>`;
+  let key=null;const upNext=c.ended||c.autoEnded?-1:c.cur>=0?c.cur+1:!c.started?0:-1;
+  if(c.cur>=0){const top=rowHtml(c.cur,c,upNext,false)+(upNext>=0&&upNext<sections.length?rowHtml(upNext,c,upNext,false):`<div class="row lastnote"><span class="nm"><b>Final curtain next</b></span></div>`);h=h.replace('<div id="hero"></div>',`<div id="hero" class="top2">${top}<p class="endline" id="endline"></p></div>`)}
+  sections.forEach((s,i)=>{const k=s.act+'|'+s.scene;if(k!==key){key=k;h+=`<h3 class="scene">${esc(s.scene||s.act)}<span>${esc(s.act)}</span></h3>`}
+    h+=rowHtml(i,c,upNext,true)});
+  el.innerHTML=h;
+  if(canWrite){
+    ctl.hidden=false;const n=sections.length,k=c.cur;let main='';
+    const go=(i,label,sub)=>`<button class="go" id="goBtn" data-a="next" data-i="${i}">${label}<small>${sub}</small></button>`;
+    if(c.ended)main=`<button class="go" disabled>Show complete</button>`;
+    else if(!c.started)main=go(0,'Curtain up',`Start ${esc(sections[0].name)}`);
+    else if(k>=0&&!c.rows[k].rec)main=go(k,`Start ${esc(sections[k].name)} ▶`,'Tap the moment it really begins');
+    else if(k>=0&&k+1<n)main=go(k+1,`Start ${esc(sections[k+1].name)} ▶`,'Tap the moment it begins');
+    else main=`<button class="go" id="goBtn" data-a="end">End show<small>Tap at final curtain</small></button>`;
+    $('#ctlIn').innerHTML=main+(c.recorded?`<button class="sec" data-a="undo">Undo</button>`:'');
+  }else ctl.hidden=true;
+  lastSig=sig(c);tick();
+  
+}
+function scrollNow(){if(view!=='live')return;const c=shows[SID()]&&sections.length?compute(SID(),Date.now()):null;if(!c)return;const i=c.cur>=0?c.cur:(c.ended||c.autoEnded)?sections.length-1:0;const r=$('#r'+i);if(r&&c.started)r.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+function tick(){
+  $('#hClock').textContent=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+  if(view!=='live'||!shows[SID()]||!sections.length)return;
+  const now=Date.now(),c=compute(SID(),now),sh=shows[SID()];
+  if(sig(c)!==lastSig){renderLive();return}
+  const ck=t=>clock(t).toLowerCase(),L=(w,v)=>`<span class="lbl">${w}</span> ${v}`;
+  c.rows.forEach((r,i)=>{const s=sections[i],cds=document.querySelectorAll(`[data-cd="${i}"]`),ats=document.querySelectorAll(`[data-at="${i}"]`);if(!cds.length)return;let a,b,soon=false;
+    if(r.state==='now'){a=L('Elapsed',fmt(now-r.start));b=ck(r.start);const el=now-r.start,pl=s.secs*1000,left=pl-el;
+      document.querySelectorAll(`[data-bar="${i}"]`).forEach(x=>{x.style.width=Math.min(100,el/pl*100).toFixed(1)+'%';x.parentNode.classList.toggle('over',left<0)});
+      document.querySelectorAll(`[data-el="${i}"]`).forEach(x=>x.textContent=fmt(el));
+      document.querySelectorAll(`[data-rm="${i}"]`).forEach(x=>x.textContent=left>=0?fmt(left):'+'+fmt(-left)+' over')}
+    else if(r.state==='done'){a=r.dur!=null?L('Ran',fmt(r.dur)):L('Done','');b=ck(r.start)}
+    else if(r.state==='past'){a=L('Done','');b=r.start!=null?ck(r.start):''}
+    else if(r.state==='skipped'){a=L('Skipped','');b=''}
+    else if(r.start==null){a=L('Starts','—');b=`plan ${lenStr(s.secs)}`}
+    else{const d=r.start-now;a=L('Starts',d<=1000?'now':fmtUp(d));b=ck(r.start);soon=d<120000}
+    cds.forEach(cd=>{if(cd.innerHTML!==a)cd.innerHTML=a;cd.parentNode.parentNode.classList.toggle('soon',soon)});ats.forEach(at=>at.textContent=b)});
+  {const set=(id,v)=>{const e=$(id);if(e)e.textContent=v},p=planned(sh),st=c.started?c.first:p;
+   set('#tlS1',c.started?'Actual Start':'Start');set('#tlS2',st!=null?clock(st).toLowerCase():'—');
+   set('#tlE1',c.ended?'Actual End':'Estimated End');set('#tlE2',c.end!=null?clock(c.end).toLowerCase():'—')}
+  const hero=$('#hero');
+  if(c.ended){const run=c.end-c.first;hero.className='hero';hero.innerHTML=`<p class="k">Show complete</p><p class="big">${fmt(run)}</p><p class="sub">Total running time · plan ${fmt(totalPlan())} · <b class="${run>totalPlan()?'over':'under'}">${esc(sgn(run-totalPlan()))}</b></p>`}
+  else if(c.autoEnded){hero.className='hero';hero.innerHTML=`<p class="k">Show over by plan</p><p class="big">${clock(c.end)}</p><p class="sub">Planned final curtain${canWrite?'. Tap <b>End show</b> at the real final curtain to record it, or tap any section to restart the timers from there.':'.'}</p>`}
+  else if(!c.started){const p=planned(sh);hero.className='hero';hero.innerHTML=`<p class="k">Curtain up</p><p class="big">${p==null?'—':p-now>1000?fmtUp(p-now):'Any moment'}</p><p class="sub">${esc(sh.label||'')} · ${esc(dateLabel(sh))}<br>Opens with <b>${esc(sections[0].name)}</b> · runs about ${fmt(totalPlan())}</p>`}
+  else{const drift=c.end-(c.first+totalPlan()),e=$('#endline');if(e)e.textContent=`Show ends ≈ ${clock(c.end).toLowerCase()} · ${Math.abs(drift)<30000?'on plan':`${fmt(Math.abs(drift))} ${drift>0?'behind':'ahead of'} plan`}`}
+  const mine=$('#mine')||{};
+  if(!myRoles.length){mine.innerHTML=`<button class="mine plain" data-a="roles">★ Pick your characters to see when you’re on next</button>`}
+  else{let j=-1;for(let i=0;i<sections.length;i++){if((c.rows[i].state==='now'||c.rows[i].state==='future')&&isMine(sections[i])){j=i;break}}
+    let t;if(j<0)t=`<span class="t"><small>Your parts</small><b>${c.ended?'Show complete. Great work!':'No more parts for you today'}</b></span>`;
+    else if(c.rows[j].state==='now')t=`<span class="t"><small>You’re on now</small><b>${esc(sections[j].name)}</b></span>`;
+    else{const st=c.rows[j].start;t=`<span class="t"><small>Your next part${st?' · ≈ '+clock(st):''}</small><b>${esc(sections[j].name)}</b></span><em>${st==null?'—':st-now<=1000?'now':fmtUp(st-now)}</em>`}
+    mine.innerHTML=`<button class="mine" data-a="roles">${t}</button>`}
+  const jb=$('#jump');const r=c.cur>=0&&$('#r'+c.cur);if(r){const b=r.getBoundingClientRect();jb.style.display=(b.bottom<120||b.top>innerHeight-80)?'block':'none'}else jb.style.display='none';
+}
+
+/* ---------- sheets ---------- */
+function sheet(html){$('#layer').innerHTML=`<div class="veil" data-a="close"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`;const b=$('#layer .sheet button');if(b)b.focus()}
+function closeSheet(){$('#layer').innerHTML=''}
+function rowSheet(i){
+  const c=compute(SID(),Date.now()),s=sections[i],r=c.rows[i];let h=`<h3>${esc(s.name)}</h3>`;
+  if(c.ended){h+=`<p>The show has ended. Reopen it if the end was tapped by mistake.</p><button class="btn" data-a="undo">Reopen show</button>`}
+  else if(r.state==='now'&&r.rec){h+=`<p>Started at ${new Date(r.start).toLocaleTimeString([],{hour:'numeric',minute:'2-digit',second:'2-digit'})}. Tapped a little late or early? Adjust it.</p><button class="btn" data-a="nudge" data-i="${i}" data-ms="-10000">It started 10 sec earlier</button><button class="btn alt" data-a="nudge" data-i="${i}" data-ms="10000">It started 10 sec later</button><button class="btn warn" data-a="undo">Undo: it hasn’t started yet</button>`}
+  else if(i>c.last&&(r.state==='now'||r.state==='future'||r.state==='past')){h+=`<p>${r.state==='future'?'Mark this section as starting right now.':r.state==='now'?`The plan says this started at ${clock(r.start)}. Tap when it really begins.`:`By plan this ran at ${clock(r.start)}. Running late? Mark it as starting now.`} Every section after it will follow its planned length from this moment.</p><button class="btn" data-a="start" data-i="${i}">Start ${esc(s.name)} now</button>`}
+  else if(r.state==='done'){const later=Object.keys(marks[SID()]||{}).filter(k=>!sections.slice(0,i+1).some(x=>x.id===k)).length;h+=later?`<p>Started at ${clock(r.start)}. Go back to this section if later taps were mistakes. This clears ${later} time${later===1?'':'s'} recorded after it.</p><button class="btn warn" data-a="back" data-i="${i}">Go back to ${esc(s.name)}</button>`:`<p>Started at ${clock(r.start)}. Is it actually starting again now? Every section after it will follow its planned length from this moment.</p><button class="btn" data-a="start" data-i="${i}">Start ${esc(s.name)} now</button>`}
+  else if(r.state==='past')h+=`<p>This section wasn’t timed.</p>`;
+  else h+=`<p>This section was skipped.</p>`;
+  sheet(h+`<button class="btn alt" data-a="close">Close</button>`)}
+function rolesSheet(){
+  const all=[];sections.forEach(s=>(s.roles||[]).forEach(r=>{if(!all.includes(r))all.push(r)}));
+  sheet(`<h3>Your characters</h3><p>Pick every character you dance. Your sections get a ★ and you’ll see a countdown to your next one. In a divertissement? Also pick “All Divertissements”. Saved on this phone only.</p><div class="chips">${all.map(r=>`<button class="chip${myRoles.includes(r)?' on':''}" data-a="role" data-r="${esc(r)}" aria-pressed="${myRoles.includes(r)}">${esc(r)}</button>`).join('')}</div><button class="btn" data-a="close">Done</button>${myRoles.length?`<button class="btn alt" data-a="clearroles">Clear my picks</button>`:''}`)}
+
+/* ---------- setup ---------- */
+function schedText(){return sections.map(s=>[s.act,s.scene,s.name,(s.roles||[]).join(', '),lenStr(s.secs)].join(' | ')).join('\n')}
+function renderSetup(){
+  const el=$('#v-setup');if(view!=='setup')return;
+  if(el.contains(document.activeElement)&&document.activeElement.matches('input,textarea')){setupStale=true;return}setupStale=false;
+  const ss=orderedShows();
+  let h=`<h2 class="h">Setup</h2><div class="card"><h3>Who can run the timer</h3><p class="muted" style="margin:0 0 12px"><span class="badge ice">This phone can update the timer</span> Anyone with the link can watch the live schedule in any browser, no account needed. Stage managers tap <b>Admin</b> at the top and enter the admin passcode to get the Start, End show and Setup controls. The passcode is remembered on that phone until you lock it.</p><button class="btn alt" data-a="lock">Lock this phone (view only)</button></div>
+  <h3 style="margin:18px 2px 8px">Performances</h3>`;
+  for(const s of ss){const m=marks[s.id]||{},n=Object.keys(m).filter(k=>k!=='_end').length,st=m._end!=null?'Finished':n?'In progress':'Not started',isLive=s.id===liveId,dr=sdraft[s.id]||{},dirty=Object.keys(dr).length>0;
+    h+=`<div class="card"><div class="row2" style="justify-content:space-between;margin-bottom:10px"><b style="font-size:17px">${esc(s.label||s.id)}</b><span class="badge${isLive?'':' ice'}">${isLive?'Running on Live tab':esc(st)}</span></div>
+    <div class="grid"><div><label for="l-${esc(s.id)}">Name</label><input id="l-${esc(s.id)}" data-f="l" data-s="${esc(s.id)}" value="${esc(dr.l??(s.short||s.label||''))}"></div><div><label for="d-${esc(s.id)}">Date</label><input type="date" id="d-${esc(s.id)}" data-f="d" data-s="${esc(s.id)}" value="${esc(dr.d??(s.date||''))}"></div><div><label for="tm-${esc(s.id)}">Curtain time</label><input type="time" step="60" id="tm-${esc(s.id)}" data-f="tm" data-s="${esc(s.id)}" value="${esc(dr.tm??(s.time||''))}"></div></div>
+    <p class="muted" style="margin:0 0 10px">${esc(st)}${n?` · ${n} section time${n===1?'':'s'} recorded`:''}</p>
+    <div class="row2"><button class="btn${dirty?'':' alt'}" id="sv-${esc(s.id)}" data-a="saveshow" data-s="${esc(s.id)}">${dirty?'Save changes':'Save'}</button>${isLive?'':`<button class="btn" data-a="golive" data-s="${esc(s.id)}">Run this show</button>`}${n||m._end!=null?`<button class="btn warn" data-a="clear" data-s="${esc(s.id)}">${armed==='clear:'+s.id?'Tap again to erase times':'Clear recorded times'}</button>`:''}</div></div>`}
+  h+=`<div class="card"><h3>Running order</h3><p class="muted">One section per line: <code>Act | Scene | Section | Characters | Length</code>. Characters are comma separated. Length is m:ss. Recorded times stay attached to a section as long as its name doesn’t change.</p><textarea id="sched" spellcheck="false" aria-label="Running order">${esc(draft??schedText())}</textarea><div class="row2" style="margin-top:10px"><button class="btn" data-a="savesched">Save running order</button><span class="muted">${sections.length} sections · ${fmt(totalPlan())} planned</span></div></div>`;
+  el.innerHTML=h}
+async function saveSched(btn){
+  const lines=$('#sched').value.split('\n').map(l=>l.trim()).filter(Boolean),used=new Set(),out=[];
+  for(const l of lines){const p=l.split('|').map(x=>x.trim());if(p.length<5){toast('Each line needs 5 parts separated by |. Check: '+l.slice(0,40));return}
+    const name=p[2],secs=parseLen(p[4]);if(!name||!secs){toast('Missing name or length: '+l.slice(0,40));return}
+    let ex=sections.find(s=>s.name===name&&!used.has(s.id));const id=ex?ex.id:'x'+Math.random().toString(36).slice(2,9);used.add(id);
+    out.push({id,act:p[0],scene:p[1],name,roles:p[3].split(',').map(x=>x.trim()).filter(Boolean),secs})}
+  await act(btn,async()=>{if(await write(()=>db.doc('config/schedule').set({sections:out,updatedAt:Date.now()}))){draft=null;toast('Running order saved')}})}
+
+/* ---------- dashboard ---------- */
+function durs(sid){const c=compute(sid,Date.now());return{c,d:c.rows.map(r=>r.state==='done'?r.dur:null)}}
+function renderDash(){
+  const el=$('#v-dashboard');if(view!=='dashboard')return;
+  if(!sections.length){el.innerHTML='<p class="muted">Loading…</p>';return}
+  const ss=orderedShows(),data=ss.map(s=>({s,...durs(s.id)})),P=totalPlan();
+  const actNames=[...new Set(sections.map(s=>s.act))];
+  let h=`<h2 class="h">How the shows ran</h2><div class="kpis">`;
+  for(const x of data){const{c}=x;let v,d;
+    if(!c.recorded){v='—';d='No times recorded'}else if(c.ended){const run=c.end-c.first;v=fmt(run);d=`<b class="${run>P?'over':'under'}">${esc(sgn(run-P))}</b> vs ${fmt(P)} plan`}else if(c.autoEnded){v='—';d='Final curtain not tapped'}else{v=fmt(Date.now()-c.first);d='In progress, so far'}
+    const actsH=c.recorded?actNames.map(a=>{let sum=0,pl=0,any=false,all=true;sections.forEach((s,i)=>{if(s.act===a){pl+=s.secs*1000;if(x.d[i]!=null){sum+=x.d[i];any=true}else if(x.c.rows[i].state!=='skipped')all=false}});return`<span>${esc(a)}: ${!any?'—':all?fmt(sum)+` <b class="${sum>pl?'over':'under'}">${esc(sgn(sum-pl))}</b>`:fmt(sum)+' so far'}</span>`}).join(''):'';
+    h+=`<div class="kpi"><div class="l">${esc(x.s.label||x.s.id)}</div><div class="d">${esc(dateLabel(x.s))}</div><div class="v">${v}</div><div class="d">${d}</div>${actsH?`<div class="acts2">${actsH}</div>`:''}</div>`}
+  h+=`</div>`;
+  const avg=sections.map((s,i)=>{const v=data.map(x=>x.d[i]).filter(v=>v!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null});
+  const vars=avg.map((a,i)=>a==null?null:a-sections[i].secs*1000),mx=Math.max(10000,...vars.filter(v=>v!=null).map(Math.abs));
+  if(vars.some(v=>v!=null)){
+    h+=`<div class="card"><h3>Average over or under plan, by section</h3><p class="muted" style="margin-top:0">Measured start to start, so stage transitions and applause count toward the section before them.</p>`;
+    sections.forEach((s,i)=>{const v=vars[i];const w=v==null?0:Math.abs(v)/mx*50;h+=`<div class="div"><span class="nm">${esc(s.name)}</span><span class="tr">${v==null?'':`<i style="${v>=0?'left:50%':'right:50%'};width:${w.toFixed(1)}%;background:var(${v>=0?'--over':'--ice'})"></i>`}</span><span class="v ${v>0?'over':'under'}">${v==null?'—':esc(sgn(v))}</span></div>`});
+    h+=`</div>`}
+  h+=`<div class="card"><div class="row2" style="justify-content:space-between;margin-bottom:8px"><h3 style="margin:0">Section times</h3><button class="btn alt" data-a="csv">Copy as spreadsheet</button></div><div class="scroll"><table><thead><tr><th>Section</th><th>Plan</th>${ss.map(s=>`<th>${esc(s.short||s.label||s.id)}</th>`).join('')}<th>Avg</th><th>vs plan</th></tr></thead><tbody>`;
+  let key=null;
+  sections.forEach((s,i)=>{if(s.act!==key){key=s.act;h+=`<tr class="act"><td colspan="${ss.length+4}">${esc(s.act)}</td></tr>`}
+    h+=`<tr><td>${esc(s.name)}</td><td>${lenStr(s.secs)}</td>${data.map(x=>{const v=x.d[i];const st=x.c.rows[i].state;return`<td class="${v==null?'':v>s.secs*1000*1.1?'over':''}">${v!=null?fmt(v):st==='skipped'&&x.c.recorded?'skip':st==='now'&&x.c.recorded?'live':'—'}</td>`}).join('')}<td>${avg[i]==null?'—':fmt(avg[i])}</td><td class="${vars[i]>0?'over':'under'}">${vars[i]==null?'—':esc(sgn(vars[i]))}</td></tr>`});
+  h+=`<tr class="act"><td>Whole show</td><td>${fmt(P)}</td>${data.map(x=>`<td>${x.c.ended?fmt(x.c.end-x.c.first):'—'}</td>`).join('')}<td></td><td></td></tr></tbody></table></div></div>`;
+  el.innerHTML=h}
+function csv(){
+  const ss=orderedShows(),data=ss.map(s=>durs(s.id)),q=v=>`"${String(v).replace(/"/g,'""')}"`;
+  const rows=[['Act','Section','Plan (m:ss)',...ss.map(s=>s.label||s.id)].map(q).join(',')];
+  sections.forEach((s,i)=>rows.push([s.act,s.name,lenStr(s.secs),...data.map(x=>x.d[i]!=null?fmt(x.d[i]):'')].map(q).join(',')));
+  rows.push(['','Whole show',fmt(totalPlan()),...data.map(x=>x.c.ended?fmt(x.c.end-x.c.first):'')].map(q).join(','));
+  return rows.join('\n')}
+
+/* ---------- render + events ---------- */
+function renderAll(){renderHeader();if(view==='live')renderLive();if(view==='dashboard')renderDash();if(view==='setup')renderSetup()}
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('[data-a],.row[data-i]');if(!t)return;
+  if(t.classList.contains('veil')&&e.target!==t)return;
+  const a=t.dataset.a,i=+t.dataset.i;
+  if(!a&&t.matches('button.row')){rowSheet(i);return}
+  if(a!=='clear'&&armed){armed=null}
+  switch(a){
+    case'close':closeSheet();break;
+    case'admin':adminSheet(false);break;
+    case'lock':lockAdmin();break;
+    case'pick':{const s2=t.dataset.s;pick=s2===liveId?null:s2;store.set('nut.pick',pick);lastCur=null;renderAll();break}
+    case'roles':rolesSheet();break;
+    case'role':{const r=t.dataset.r;myRoles=myRoles.includes(r)?myRoles.filter(x=>x!==r):[...myRoles,r];store.set('nut.myRoles',myRoles);t.classList.toggle('on');t.setAttribute('aria-pressed',myRoles.includes(r));renderLive();break}
+    case'clearroles':myRoles=[];store.set('nut.myRoles',myRoles);closeSheet();renderLive();break;
+    case'next':await act(t,()=>startSection(i));break;
+    case'end':await act(t,endShow);break;
+    case'undo':closeSheet();await act(t,undoLast);break;
+    case'start':closeSheet();await act(null,()=>startSection(i));break;
+    case'back':closeSheet();await act(null,()=>backTo(i));break;
+    case'nudge':closeSheet();await act(null,()=>nudge(i,+t.dataset.ms));break;
+    case'saveshow':{const s=t.dataset.s,dr=sdraft[s]||{},g=(x,f)=>{const el=document.getElementById(x+s);return dr[f]??(el?el.value:'')};const v={label:g('l-','l'),short:g('l-','l'),date:g('d-','d'),time:g('tm-','tm')};if(!v.date||!v.time){toast('Pick a date and a curtain time first');break}await act(t,async()=>{if(await write(()=>db.doc('shows/'+s).update(v))){delete sdraft[s];renderSetup();toast('Saved: '+dateLabel(v))}});break}
+    case'golive':{const s=t.dataset.s;pick=null;store.set('nut.pick',null);await act(t,()=>write(()=>db.doc('config/live').set({showId:s})));break}
+    case'clear':{const s=t.dataset.s;if(armed!=='clear:'+s){armed='clear:'+s;renderSetup();break}armed=null;await act(t,async()=>{for(const k of Object.keys(marks[s]||{})){if(!await write(()=>db.doc(`shows/${s}/marks/${k}`).delete()))break}toast('Times cleared')});break}
+    case'savesched':await saveSched(t);break;
+    case'csv':try{await navigator.clipboard.writeText(csv());toast('Copied. Paste into a spreadsheet.')}catch(err){toast('Couldn’t copy on this device')}break;
+  }
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+const fieldEdit=e=>{const f=e.target.dataset&&e.target.dataset.f;if(!f)return;const s=e.target.dataset.s;(sdraft[s]=sdraft[s]||{})[f]=e.target.value;const b=document.getElementById('sv-'+s);if(b){b.className='btn';b.textContent='Save changes'}};
+document.addEventListener('input',e=>{if(e.target.id==='sched')draft=e.target.value;fieldEdit(e)});
+document.addEventListener('change',fieldEdit);
+document.addEventListener('focusout',()=>{if(view==='setup'&&setupStale)setTimeout(()=>{if(!$('#v-setup').contains(document.activeElement))renderSetup()},0)});
+$('#jump').addEventListener('click',scrollNow);
+addEventListener('scroll',()=>{if(view==='live')tick()},{passive:true});
+addEventListener('hashchange',route);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){lock=null;tick()}});
+addEventListener('claude:export',e=>{if(!sections.length||!shows[SID()])return;const c=compute(SID(),Date.now());e.detail.setRows('#v-live',sections.map((s,i)=>({Act:s.act,Scene:s.scene,Section:s.name,Characters:(s.roles||[]).join(', '),Plan:lenStr(s.secs),Status:c.rows[i].state,Start:c.rows[i].start?clock(c.rows[i].start):''})))});
+setInterval(tick,1000);
+
+function setMsg(t){$('#msg').innerHTML=t?`<div class="note">${t}</div>`:''}
+async function boot(st){
+  draft=st&&st.draft||null;
+  view=(location.hash.slice(1)||'live');if(!['live','dashboard','setup'].includes(view))view='live';
+  sdraft=st&&st.sdraft||{};
+  window.claude?.hot?.snapshot(()=>({draft,sdraft}));
+  renderAll();
+  const timer=setTimeout(()=>{if(!(got.sched&&got.shows&&got.live))setMsg('Can’t reach the live schedule yet. Check your connection; this page will update by itself once it connects.')},10000);
+  db=makeDb();
+  if(adminPin){canWrite=true;rpc('nc_check',{p_pin:adminPin}).then(ok=>{if(ok!==true){adminPin=null;store.set('nut.pin',null);canWrite=false;renderAll()}}).catch(()=>{})}
+  const done=(k,s)=>{if(!s.metadata.fromCache){got[k]=true;if(got.sched&&got.shows&&got.live){clearTimeout(timer);setMsg('')}}};
+  const err=e=>{clearTimeout(timer);if(e&&e.code!=='revoked')setMsg('Lost the connection to the live schedule. Reload the page to reconnect.')};
+  db.doc('config/schedule').onSnapshot(s=>{sections=s.exists?(s.data().sections||[]).map(x=>({...x,secs:+x.secs||0})):[];done('sched',s);renderAll()},err);
+  db.doc('config/live').onSnapshot(s=>{liveId=s.exists?s.data().showId:null;done('live',s);lastCur=null;renderAll()},err);
+  db.collection('shows').onSnapshot(q=>{shows={};q.docs.forEach(d=>shows[d.id]=d.data());
+    for(const id in shows)if(!markSubs[id])markSubs[id]=db.collection(`shows/${id}/marks`).onSnapshot(m=>{const o={};m.docs.forEach(d=>{const t=d.data().t;if(typeof t==='number')o[d.id]=t});marks[id]=o;renderAll()},err);
+    done('shows',q);renderAll()},err);
+  if(view==='setup')route();
+}
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
