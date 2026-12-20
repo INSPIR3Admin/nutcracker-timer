@@ -220,24 +220,24 @@ const isMine=s=>myRoles.length&&(s.roles||[]).some(r=>myRoles.includes(r));
 
 /* ---------- the model: actual starts + predictions ---------- */
 function compute(sid,now){
-  /* Runs the show by plan from its curtain time. A Start tap on any section re-anchors
-     everything after it; with no further taps, later sections follow their planned lengths. */
+  /* Nothing runs until an admin taps Start. That tap starts the sequence; a Start tap on any
+     section re-anchors everything after it; with no further taps, later sections follow their planned lengths. */
   const m=marks[sid]||{},n=sections.length,ended=m._end!=null,p=planned(shows[sid]);
   let last=-1;sections.forEach((s,i)=>{if(m[s.id]!=null)last=i});
   const rows=sections.map(()=>({start:null,state:'future',dur:null,rec:false}));
   for(let i=0;i<=last;i++){const t=m[sections[i].id];if(t!=null){rows[i].start=t;rows[i].state='done';rows[i].rec=true}else rows[i].state='past'}
   for(let i=0;i<=last;i++){if(!rows[i].rec)continue;let nx=null;if(i<last){if(rows[i+1].rec)nx=rows[i+1].start}else if(ended&&i===n-1)nx=m._end;rows[i].dur=nx!=null?nx-rows[i].start:null}
-  const aI=last>=0?last:0,aT=last>=0?rows[last].start:p;let t=aT;
+  const aI=last>=0?last:0,aT=last>=0?rows[last].start:(p!=null?Math.max(p,now):now);let t=aT;
   if(aT!=null)for(let i=aI;i<n;i++){
     if(!(i===last&&rows[i].rec))rows[i].start=t;const end=t+sections[i].secs*1000;
-    if(i>last)rows[i].state=ended?'skipped':end<=now?'past':t<=now?'now':'future';
+    if(i>last)rows[i].state=ended?'skipped':last<0?'future':end<=now?'past':t<=now?'now':'future';
     else if(i===last&&!ended&&end>now)rows[i].state='now';
     t=end}
   else for(let i=last+1;i<n;i++)if(ended)rows[i].state='skipped';
   const cur=rows.findIndex(r=>r.state==='now');
-  const started=last>=0||(aT!=null&&aT<=now);
+  const started=last>=0;
   const autoEnded=!ended&&started&&cur<0;
-  let first=rows[0].start;if(first==null&&last>=0){const fr=rows.find(r=>r.rec).start;first=p!=null&&p<fr?p:fr}
+  let first=rows[0].start;if(first==null&&last>=0){const fr=rows.find(r=>r.rec).start;first=fr}
   return{rows,last,cur,ended,autoEnded,started,recorded:last>=0||ended,end:ended?m._end:t,first};
 }
 const sig=c=>c.rows.map(r=>r.state+(r.rec?1:0)).join()+c.ended+c.autoEnded;
@@ -324,7 +324,7 @@ function tick(){
   const hero=$('#hero');
   if(c.ended){const run=c.end-c.first;hero.className='hero';hero.innerHTML=`<p class="k">Show complete</p><p class="big">${fmt(run)}</p><p class="sub">Total running time · plan ${fmt(totalPlan())} · <b class="${run>totalPlan()?'over':'under'}">${esc(sgn(run-totalPlan()))}</b></p>`}
   else if(c.autoEnded){hero.className='hero';hero.innerHTML=`<p class="k">Show over by plan</p><p class="big">${clock(c.end)}</p><p class="sub">Planned final curtain${canWrite?'. Tap <b>End show</b> at the real final curtain to record it, or tap any section to restart the timers from there.':'.'}</p>`}
-  else if(!c.started){const p=planned(sh);hero.className='hero';hero.innerHTML=`<p class="k">Curtain up</p><p class="big">${p==null?'—':p-now>1000?fmtUp(p-now):'Any moment'}</p><p class="sub">${esc(sh.label||'')} · ${esc(dateLabel(sh))}<br>Opens with <b>${esc(sections[0].name)}</b> · runs about ${fmt(totalPlan())}</p>`}
+  else if(!c.started){const p=planned(sh);hero.className='hero';hero.innerHTML=`<p class="k">Curtain up</p><p class="big">${p==null?'—':p-now>1000?fmtUp(p-now):'Waiting'}</p><p class="sub">${esc(sh.label||'')} · ${esc(dateLabel(sh))}<br>${p!=null&&p<=now?'Starts when the stage manager taps Curtain up. ':''}Opens with <b>${esc(sections[0].name)}</b> · runs about ${fmt(totalPlan())}</p>`}
   else{const drift=c.end-(c.first+totalPlan()),e=$('#endline');if(e)e.textContent=`Show ends ≈ ${clock(c.end).toLowerCase()} · ${Math.abs(drift)<30000?'on plan':`${fmt(Math.abs(drift))} ${drift>0?'behind':'ahead of'} plan`}`}
   const mine=$('#mine')||{};
   if(!myRoles.length){mine.innerHTML=`<button class="mine plain" data-a="roles">★ Pick your characters to see when you’re on next</button>`}
