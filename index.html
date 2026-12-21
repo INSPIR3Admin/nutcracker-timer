@@ -307,7 +307,7 @@ function renderHeader(){
   const sh=shows[SID()];$('#hShow').textContent=sh?(sh.short||sh.label||'Show')+(SID()!==liveId&&liveId?' (not the live show)':''):(got.live?'No show selected':'Loading…');
   const p=$('#hPill');if(sh&&sections.length){const c=compute(SID(),Date.now());p.textContent=c.ended||c.autoEnded?'Finished':c.started?'Live':'Not started';p.className='pill'+(c.started&&!c.ended&&!c.autoEnded?' on':'')}else p.textContent='';
   $('#t-setup').hidden=!canWrite;$('#t-admin').hidden=canWrite;
-  for(const v of['live','dashboard','setup']){$('#t-'+v).className=view===v?'on':'';$('#v-'+v).hidden=view!==v}
+  {const jb=$('#jump');if(jb&&view!=='live')jb.style.display='none'}for(const v of['live','dashboard','setup']){$('#t-'+v).className=view===v?'on':'';$('#v-'+v).hidden=view!==v}
   document.body.classList.add('viewer');
 }
 function route(){let h=location.hash.slice(1);if(!['live','dashboard','setup'].includes(h))h='live';if(h==='setup'&&!canWrite&&got.live)h='live';view=h;lastCur=null;renderAll();}
