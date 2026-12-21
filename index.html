@@ -84,7 +84,7 @@ main{max-width:900px;margin:0 auto;padding:14px max(14px,env(safe-area-inset-lef
 .status .hero{margin-bottom:0}
 .tl .acts{margin-bottom:8px}
 .sthead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.sthead .stt{margin-bottom:0}
-.undo{position:fixed;left:max(12px,env(safe-area-inset-left));right:calc(max(12px,env(safe-area-inset-right)) + 170px);bottom:calc(10px + env(safe-area-inset-bottom));z-index:6;display:flex;align-items:center;justify-content:center;gap:10px;background:#2a1d21;border:2px solid #ffffff55;color:#fff;border-radius:99px;padding:10px 18px;min-height:52px;font-weight:800;font-size:17px;line-height:1.2;box-shadow:0 6px 24px #000a}.undo small{font-size:14px;font-weight:600;color:#ffffffb0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.undo{position:fixed;left:max(12px,env(safe-area-inset-left));width:min(calc(50vw - 17px),300px);height:52px;box-sizing:border-box;bottom:calc(10px + env(safe-area-inset-bottom));z-index:6;display:flex;align-items:center;justify-content:center;gap:10px;background:#2a1d21;border:2px solid #ffffff55;color:#fff;border-radius:99px;padding:10px 18px;font-weight:800;font-size:17px;line-height:1.2;box-shadow:0 6px 24px #000a}.undo small{font-size:14px;font-weight:600;color:#ffffffb0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 main{padding-bottom:calc(84px + env(safe-area-inset-bottom))}.toast{bottom:calc(76px + env(safe-area-inset-bottom))!important}
 .bigact{display:flex;flex-direction:column;align-items:center;width:100%;margin-top:10px;background:var(--red);color:#fff;border:0;border-radius:14px;font-weight:800;font-size:20px;min-height:62px;padding:8px 14px;line-height:1.15}.bigact small{font-size:13px;font-weight:600;opacity:.9}
 .row.lastnote.admin{opacity:1;justify-content:space-between}.row.lastnote .xbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:52px;padding:6px 14px;border-radius:12px;background:#e0213f;color:#fff;font-weight:800;font-size:17px;line-height:1.1;cursor:pointer}.row.lastnote .xbtn small{font-size:11px;font-weight:600;opacity:.85}
@@ -121,7 +121,7 @@ main{padding-bottom:calc(84px + env(safe-area-inset-bottom))}.toast{bottom:calc(
 .btn.alt{background:none;color:var(--ink);border:1px solid var(--line)}
 .btn.warn{background:none;color:var(--over);border:1px solid var(--over)}
 .btn:disabled{opacity:.5}
-.jump{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));z-index:6;width:160px;min-height:52px;background:var(--ink);color:var(--bg);border:2px solid #fff;border-radius:99px;padding:0 10px;font-weight:800;font-size:16px;white-space:nowrap;box-shadow:0 6px 24px #000a;display:none}
+.jump{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));z-index:6;width:min(calc(50vw - 17px),300px);height:52px;box-sizing:border-box;background:var(--ink);color:var(--bg);border:2px solid #fff;border-radius:99px;padding:0 10px;font-weight:800;font-size:16px;white-space:nowrap;box-shadow:0 6px 24px #000a;display:none}
 body.viewer{padding-bottom:calc(30px + env(safe-area-inset-bottom))}
 .veil{position:fixed;inset:0;background:#0008;z-index:9;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--bg);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:85vh;overflow:auto}
@@ -187,7 +187,7 @@ tr.act td{font-weight:700;background:var(--redsoft)}
   <section id="v-dashboard" hidden></section>
   <section id="v-setup" hidden></section>
 </main>
-<button class="jump" id="jump">Jump to now ↓</button>
+<button class="jump" id="jump">Jump To Now ↓</button>
 <div class="ctl" id="ctl" hidden><div id="ctlIn"></div></div>
 <div id="layer"></div>
 <script>
