@@ -105,6 +105,7 @@ main{max-width:900px;margin:0 auto;padding:14px max(14px,env(safe-area-inset-lef
 .bub.live{background:#fff;color:var(--red);box-shadow:0 0 0 2px #6e0a1e}
 .row.now{box-shadow:0 0 0 3px #6e0a1e}
 .bub.next{background:#e0213f;color:#fff}
+.tm .lbl .stw{display:block;line-height:1.1;margin-bottom:1px}
 .bub.live,.bub.next{font-size:24px;padding:6px 20px;letter-spacing:.05em}
 .row.upnext{border:2px solid #ff3b5c;align-items:flex-start}.row.upnext .tm{align-self:flex-start;margin-top:1px}.row.upnext.me{border-left:6px solid var(--ice)}
 .ctl{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border-top:1px solid var(--line);padding:10px max(14px,env(safe-area-inset-left)) calc(10px + env(safe-area-inset-bottom))}
@@ -382,8 +383,8 @@ function tick(){
     else if(r.state==='done'){a=r.dur!=null?L('Ran',fmt(r.dur)):L('Done','');b=ck(r.start)}
     else if(r.state==='past'){a=L('Done','');b=r.start!=null?ck(r.start):''}
     else if(r.state==='skipped'){a=L('Skipped','');b=''}
-    else if(r.start==null){a=L('Starts','—');b=`plan ${lenStr(s.secs)}`}
-    else{const d=r.start-now;a=L('Starts',d<=1000?'now':fmtUp(d));b=ck(r.start);soon=d<120000}
+    else if(r.start==null){a=L('<span class="stw">Starts</span>','—');b=`plan ${lenStr(s.secs)}`}
+    else{const d=r.start-now;a=L('<span class="stw">Starts</span>',d<=1000?'now':fmtUp(d));b=ck(r.start);soon=d<120000}
     cds.forEach(cd=>{if(cd.innerHTML!==a)cd.innerHTML=a;cd.parentNode.parentNode.classList.toggle('soon',soon)});ats.forEach(at=>at.textContent=b)});
   {const set=(id,v)=>{const e=$(id);if(e)e.textContent=v},p=planned(sh),st=c.started?c.first:p;
    set('#tlS1',c.started?'Actual Start':'Start');set('#tlS2',st!=null?clock(st).toLowerCase():'—');
