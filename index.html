@@ -105,6 +105,7 @@ main{max-width:900px;margin:0 auto;padding:14px max(14px,env(safe-area-inset-lef
 .bub.live{background:#fff;color:var(--red);box-shadow:0 0 0 2px #6e0a1e}
 .row.now{box-shadow:0 0 0 3px #6e0a1e}
 .bub.next{background:#e0213f;color:#fff}
+.bub.live,.bub.next{font-size:24px;padding:6px 20px;letter-spacing:.05em}
 .row.upnext{border:2px solid #ff3b5c;align-items:flex-start}.row.upnext .tm{align-self:flex-start;margin-top:1px}.row.upnext.me{border-left:6px solid var(--ice)}
 .ctl{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border-top:1px solid var(--line);padding:10px max(14px,env(safe-area-inset-left)) calc(10px + env(safe-area-inset-bottom))}
 .ctl div{max-width:900px;margin:0 auto;display:flex;gap:8px}
@@ -357,12 +358,21 @@ function renderLive(){
   lastSig=sig(c);tick();
   
 }
-function scrollNow(){if(view!=='live')return;const c=shows[SID()]&&sections.length?compute(SID(),Date.now()):null;if(!c)return;const i=c.cur>=0?c.cur:(c.ended||c.autoEnded)?sections.length-1:0;const r=$('#r'+i);if(r&&c.started)r.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+let follow=false,lastJump=0;
+function scrollNow(smooth){lastJump=Date.now();if(view!=='live')return;const c=shows[SID()]&&sections.length?compute(SID(),Date.now()):null;if(!c||!c.started)return;
+  const live=c.cur>=0?c.cur:(c.ended||c.autoEnded)?sections.length-1:0;let r=null;
+  for(let i=live-1;i>=0&&!r;i--){const e=$('#r'+i);if(e&&e.offsetParent)r=e}
+  if(!r)r=$('#r'+live);if(!r)return;
+  const h=$('header'),off=(h?h.getBoundingClientRect().height:0)+8,y=r.getBoundingClientRect().top+scrollY-off;
+  if(Math.abs(y-scrollY)<4)return;
+  scrollTo({top:Math.max(0,y),behavior:smooth&&!matchMedia('(prefers-reduced-motion:reduce)').matches?'smooth':'auto'})}
+['touchstart','wheel','keydown','mousedown'].forEach(ev=>addEventListener(ev,e=>{if(follow&&!(e.target&&e.target.closest&&e.target.closest('#jump')))follow=false},{passive:true}));
 function tick(){
   $('#hClock').textContent=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
   if(view!=='live'||!shows[SID()]||!sections.length)return;
   const now=Date.now(),c=compute(SID(),now),sh=shows[SID()];
-  if(sig(c)!==lastSig){renderHeader();renderLive();return}
+  if(sig(c)!==lastSig){renderHeader();renderLive();if(follow)requestAnimationFrame(()=>scrollNow(true));return}
+  if(follow&&Date.now()-lastJump>1500)scrollNow(false);
   const ck=t=>clock(t).toLowerCase(),L=(w,v)=>`<span class="lbl">${w}</span> ${v}`;
   c.rows.forEach((r,i)=>{const s=sections[i],cds=document.querySelectorAll(`[data-cd="${i}"]`),ats=document.querySelectorAll(`[data-at="${i}"]`);if(!cds.length)return;let a,b,soon=false;
     if(r.state==='now'){a='';b='';const el=now-r.start,pl=s.secs*1000,left=pl-el;
@@ -518,7 +528,7 @@ const fieldEdit=e=>{const f=e.target.dataset&&e.target.dataset.f;if(!f)return;co
 document.addEventListener('input',e=>{if(e.target.id==='sched')draft=e.target.value;fieldEdit(e)});
 document.addEventListener('change',fieldEdit);
 document.addEventListener('focusout',()=>{if(view==='setup'&&setupStale)setTimeout(()=>{if(!$('#v-setup').contains(document.activeElement))renderSetup()},0)});
-$('#jump').addEventListener('click',scrollNow);
+$('#jump').addEventListener('click',()=>{follow=true;scrollNow(true)});
 addEventListener('scroll',()=>{if(view==='live')tick()},{passive:true});
 addEventListener('hashchange',route);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){lock=null;tick()}});
