@@ -84,8 +84,8 @@ main{max-width:900px;margin:0 auto;padding:14px max(14px,env(safe-area-inset-lef
 .status .hero{margin-bottom:0}
 .tl .acts{margin-bottom:8px}
 .sthead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.sthead .stt{margin-bottom:0}
-.undo{position:fixed;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));z-index:6;max-width:640px;margin:0 auto;display:flex;align-items:center;justify-content:center;gap:10px;background:#2a1d21;border:2px solid #ffffff55;color:#fff;border-radius:99px;padding:10px 18px;min-height:52px;font-weight:800;font-size:17px;line-height:1.2;box-shadow:0 6px 24px #000a}.undo small{font-size:14px;font-weight:600;color:#ffffffb0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-body:has(.undo) main{padding-bottom:calc(84px + env(safe-area-inset-bottom))}body:has(.undo) .jump{bottom:calc(76px + env(safe-area-inset-bottom))}body:has(.undo) .toast{bottom:calc(140px + env(safe-area-inset-bottom))}
+.undo{position:fixed;left:max(12px,env(safe-area-inset-left));right:calc(max(12px,env(safe-area-inset-right)) + 170px);bottom:calc(10px + env(safe-area-inset-bottom));z-index:6;display:flex;align-items:center;justify-content:center;gap:10px;background:#2a1d21;border:2px solid #ffffff55;color:#fff;border-radius:99px;padding:10px 18px;min-height:52px;font-weight:800;font-size:17px;line-height:1.2;box-shadow:0 6px 24px #000a}.undo small{font-size:14px;font-weight:600;color:#ffffffb0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+main{padding-bottom:calc(84px + env(safe-area-inset-bottom))}.toast{bottom:calc(76px + env(safe-area-inset-bottom))!important}
 .bigact{display:flex;flex-direction:column;align-items:center;width:100%;margin-top:10px;background:var(--red);color:#fff;border:0;border-radius:14px;font-weight:800;font-size:20px;min-height:62px;padding:8px 14px;line-height:1.15}.bigact small{font-size:13px;font-weight:600;opacity:.9}
 .row.lastnote.admin{opacity:1;justify-content:space-between}.row.lastnote .xbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:52px;padding:6px 14px;border-radius:12px;background:#e0213f;color:#fff;font-weight:800;font-size:17px;line-height:1.1;cursor:pointer}.row.lastnote .xbtn small{font-size:11px;font-weight:600;opacity:.85}
 .blocks{display:flex;gap:6px;margin:2px 0 12px}
@@ -119,8 +119,7 @@ body:has(.undo) main{padding-bottom:calc(84px + env(safe-area-inset-bottom))}bod
 .btn.alt{background:none;color:var(--ink);border:1px solid var(--line)}
 .btn.warn{background:none;color:var(--over);border:1px solid var(--over)}
 .btn:disabled{opacity:.5}
-.jump{position:fixed;right:16px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:6;background:var(--ink);color:var(--bg);border:0;border-radius:99px;padding:10px 16px;font-weight:700;min-height:44px;display:none}
-.viewer .jump{bottom:calc(20px + env(safe-area-inset-bottom))}
+.jump{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));z-index:6;width:160px;min-height:52px;background:var(--ink);color:var(--bg);border:2px solid #fff;border-radius:99px;padding:0 10px;font-weight:800;font-size:16px;white-space:nowrap;box-shadow:0 6px 24px #000a;display:none}
 body.viewer{padding-bottom:calc(30px + env(safe-area-inset-bottom))}
 .veil{position:fixed;inset:0;background:#0008;z-index:9;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--bg);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:85vh;overflow:auto}
@@ -319,7 +318,7 @@ function rowHtml(i,c,upNext,main){const s=sections[i],tag=canWrite?'button':'div
   return`<${tag} class="row ${c.rows[i].state}${isMine(s)?' me':''}${i===upNext?' upnext':''}${i===upNext&&canWrite&&c.rows[i].state!=='now'?' hasbar':''}" data-i="${i}"${main?` id="r${i}"`:''}><span class="nm"><b>${esc(s.name)}</b><span class="len">${lenStr(s.secs)} long</span><small>${esc((s.roles||[]).join(', '))}</small></span><span class="tm">${bub}<b data-cd="${i}"></b><small data-at="${i}"></small></span>${c.rows[i].state==='now'?`<span class="lbar"><span class="bar"><i data-bar="${i}"></i></span><span class="nums"><span><small>Elapsed</small><b data-el="${i}"></b></span>${canWrite?`<span class="xbtns"><span class="xbtn" role="button" tabindex="0" data-a="restart" data-i="${i}">Restart</span>${c.held?`<span class="xbtn on" role="button" tabindex="0" data-a="release">Extended</span>`:`<span class="xbtn" role="button" tabindex="0" data-a="hold">Extend</span>`}</span>`:'<span></span>'}<span class="r"><small>Remaining</small><b data-rm="${i}"></b></span></span></span>`:i===upNext&&canWrite?`<span class="lbar"><span class="nums only"><span class="xbtn go2" role="button" tabindex="0" data-a="start" data-i="${i}">Start</span></span></span>`:''}</${tag}>`}
 function undoBtn(){if(!canWrite)return'';const m=marks[SID()]||{};let k=null;for(const x in m)if(k==null||m[x]>m[k])k=x;if(k==null)return'';
   const sec=sections.find(s=>s.id===k),what=k==='_hold'?'Extend':k==='_end'?'End show':sec?'Start of '+sec.name:'last tap';
-  return`<button class="undo" data-a="undo" title="Undo ${esc(what)}">↶ Undo<small>${esc(what)}</small></button>`}
+  return`<button class="undo" data-a="undo" title="Undo ${esc(what)}">↶ Undo</button>`}
 function adminAct(c){if(!canWrite||c.ended)return'';
   if(!c.started)return`<button class="bigact" data-a="next" data-i="0">Curtain up<small>Start ${esc(sections[0].name)}</small></button>`;
   if(c.autoEnded)return`<button class="bigact" data-a="end">End show<small>Tap at the real final curtain</small></button>`;return''}
@@ -360,7 +359,7 @@ function renderLive(){
   
 }
 let follow=false,lastJump=0;
-function scrollNow(smooth){lastJump=Date.now();if(view!=='live')return;const c=shows[SID()]&&sections.length?compute(SID(),Date.now()):null;if(!c||!c.started)return;
+function scrollNow(smooth){lastJump=Date.now();if(view!=='live')return;const c=shows[SID()]&&sections.length?compute(SID(),Date.now()):null;if(!c)return;
   const live=c.cur>=0?c.cur:(c.ended||c.autoEnded)?sections.length-1:0;let r=null;
   for(let i=live-1;i>=0&&!r;i--){const e=$('#r'+i);if(e&&e.offsetParent)r=e}
   if(!r)r=$('#r'+live);if(!r)return;
@@ -402,7 +401,7 @@ function tick(){
     else if(c.rows[j].state==='now')t=`<b>On now:</b> ${esc(sections[j].name)}`;
     else{const st=c.rows[j].start;t=`Next: <b>${esc(sections[j].name)}</b> <em>${st==null?'':st-now<=1000?'now':fmtUp(st-now)}</em>`}
     if(mine.innerHTML!==t)mine.innerHTML=t}
-  const jb=$('#jump');const r=c.cur>=0&&$('#r'+c.cur);if(r){const b=r.getBoundingClientRect();jb.style.display=(b.bottom<120||b.top>innerHeight-80)?'block':'none'}else jb.style.display='none';
+  const jb=$('#jump');jb.style.display=view==='live'?'block':'none';
 }
 
 /* ---------- sheets ---------- */
